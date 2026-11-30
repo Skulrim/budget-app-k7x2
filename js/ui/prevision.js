@@ -90,13 +90,15 @@ function contenuPanneau(p, portee) {
   return h;
 }
 
-// Exclut (ou réintègre) une ligne pour le mois en cours
-function basculerExclusion(cle) {
+// Exclut (ou réintègre) une ligne pour le mois en cours.
+// L'identifiant est fixe (mois + clé) : deux appareils qui excluent la même ligne ne font qu'une exclusion.
+function basculerExclusion(cle, portee) {
   const mois = moisCourant();
   // on en profite pour oublier les exclusions des mois passés
   const liste = (etat.exclusions || []).filter(x => x.mois === mois);
-  const i = liste.findIndex(x => x.cle === cle);
-  if (i === -1) liste.push({ cle: cle, mois: mois });
+  const id = "x" + mois + "_" + cle;
+  const i = liste.findIndex(x => x.id === id);
+  if (i === -1) liste.push({ id: id, creeLe: Date.now(), cle: cle, mois: mois, portee: portee });
   else liste.splice(i, 1);
   etat.exclusions = liste;
   sauvegarder();
@@ -212,7 +214,7 @@ export function initPrevision() {
     }
     const bouton = e.target.closest("[data-excl]");
     if (!bouton) return;
-    basculerExclusion(bouton.dataset.excl);
+    basculerExclusion(bouton.dataset.excl, porteeOuverte);
     rafraichir();
     ouvrir(porteeOuverte);
   });

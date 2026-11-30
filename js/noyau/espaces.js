@@ -33,6 +33,7 @@ export function espaceDe(liste, x, communs) {
         : (communs.has(x.compteId) ? "commun" : "perso");
     case "categories":
     case "budgets": return (x.portee === "commun") ? "commun" : "perso";
+    case "exclusions": return x.portee === "commun" ? "commun" : "perso";
     default: return "perso"; // objectifs d'achat, mises de côté : toujours privés
   }
 }

@@ -74,6 +74,16 @@ const LISTES_AVEC_ID = ["comptes", "operations", "virements", "valorisations",
 // Donne un champ creeLe aux anciens enregistrements, à partir de l'heure
 // contenue dans leur ancien identifiant. Les identifiants existants ne changent pas :
 // les liens (compteId, objectifId…) restent donc valables. Sans effet si déjà fait.
+// Portée d'une ancienne exclusion (sans champ portee) : déduite de sa clé
+function porteeExclusion(cle) {
+  if (cle.startsWith("b:")) return cle.split(":")[1] === "commun" ? "commun" : "perso";
+  const r = (etat.recurrentes || []).find(x => "r:" + x.id === cle);
+  if (!r) return "perso";
+  const communs = idsCommun(etat.comptes);
+  const ids = r.type === "virement" ? [r.depuisId, r.versId] : [r.compteId];
+  return ids.some(id => communs.has(id)) ? "commun" : "perso";
+}
+
 export function migrerCreeLe() {
   let modifie = false;
   for (const nom of LISTES_AVEC_ID) {
@@ -84,6 +94,15 @@ export function migrerCreeLe() {
       }
     }
   }
+  // Anciennes exclusions de prévision (sans identifiant) : on leur en donne un
+  if (!Array.isArray(etat.exclusions)) etat.exclusions = [];
+  for (const x of etat.exclusions) {
+    if (x.id || !x.cle || !x.mois) continue;
+    x.id = "x" + x.mois + "_" + x.cle;
+    x.creeLe = Date.now();
+    x.portee = porteeExclusion(x.cle);
+    modifie = true;
+  }
   return modifie;
 }
 
@@ -93,7 +112,7 @@ export function migrerCreeLe() {
 // sache qu'il faut supprimer aussi (au lieu de ressusciter la donnée).
 // Tout passe par sauvegarder() : aucun autre module n'a besoin d'être modifié.
 
-export const LISTES_SUIVIES = [...LISTES_AVEC_ID, "categories", "budgets"];
+export const LISTES_SUIVIES = [...LISTES_AVEC_ID, "categories", "budgets", "exclusions"];
 const AGE_MAX_SUPPRESSION = 180 * 24 * 3600 * 1000;
 const empreintes = new Map(); // "liste|clé" -> contenu de l'enregistrement (sans modifieLe)
 const espaces = new Map();    // "liste|clé" -> "perso", "commun" ou "mixte"
