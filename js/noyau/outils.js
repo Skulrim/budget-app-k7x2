@@ -57,3 +57,10 @@ export function eurosRonds(centimes) {
   return (centimes / 100).toLocaleString("fr-FR",
     { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 }
+
+// Comme centimesVersEuros, mais les centimes sont en petit (pour les gros montants)
+export function htmlMontant(c) {
+  const t = centimesVersEuros(c);
+  const i = t.lastIndexOf(",");
+  return i === -1 ? t : t.slice(0, i) + `<small class="centimes">` + t.slice(i) + `</small>`;
+}

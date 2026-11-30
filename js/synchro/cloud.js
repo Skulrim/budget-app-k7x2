@@ -140,7 +140,7 @@ export async function demarrerCloud(utilisateur, mesRappels) {
 
 function demarrerCanal(nom) {
   canaux[nom] = nouveauCanal();
-  const depuis = Math.max(0, (lireMeta()[nom].dernierPull || 0) - MARGE_LECTURE);
+  const depuis = 0; // TEMPORAIRE : relit tout le cloud, à remettre à la normale après récupération
   const requete = fs.query(fs.collection(bd, ...chemin(nom)),
     fs.where("maj", ">", fs.Timestamp.fromMillis(depuis)));
   canaux[nom].arreter = fs.onSnapshot(requete,

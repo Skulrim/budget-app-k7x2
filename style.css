@@ -509,3 +509,34 @@ html:has(.panneau:not([hidden])), body:has(.panneau:not([hidden])) { overflow: h
 }
 /* ===== Prévision : bouton Écarter / Reprendre d'un compte ===== */
 #contenu-prevision .lien-action { margin-left: 8px; padding: 4px 10px; }
+/* ===== Fenêtres : bottom sheet ===== */
+.panneau {
+  background: rgba(20, 20, 40, 0.45);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  animation: fond-entree 0.2s ease;
+}
+.panneau-contenu {
+  position: relative; padding-top: 28px;
+  max-height: 90vh; max-height: 90dvh;
+  animation: monter 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.panneau-contenu::before {
+  content: ""; position: absolute; top: 8px; left: 50%;
+  width: 40px; height: 4px; margin-left: -20px;
+  border-radius: 2px; background: var(--bord);
+}
+@keyframes fond-entree { from { opacity: 0; } to { opacity: 1; } }
+@keyframes monter { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* ===== Bandeau du total : courbe de fond + centimes discrets ===== */
+.patrimoine-hero { position: relative; overflow: hidden; }
+.patrimoine-hero > div, .patrimoine-hero > i { position: relative; z-index: 1; }
+.spark {
+  position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 58%; z-index: 0;
+  color: var(--hero-texte, var(--texte-sur-accent));
+}
+.spark-aire { fill: currentColor; opacity: 0.12; }
+.spark-ligne {
+  fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.45;
+  stroke-linejoin: round; vector-effect: non-scaling-stroke;
+}
+.centimes { font-size: 0.55em; font-weight: 500; opacity: 0.7; }

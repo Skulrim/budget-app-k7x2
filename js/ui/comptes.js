@@ -3,7 +3,7 @@
 import { NOMS_TYPES, TYPES_PLACEMENT, calculerSolde, comptesActifs, estPlacement, iconeType, netVerse, ordreType, totalPar, valeurEstimee } from "../noyau/comptes.js";
 import { serieEpargne } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
-import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, nouvelEnregistrement } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, nouvelEnregistrement, htmlMontant } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
 import { remplirChoixCategories, remplirChoixComptes } from "./selecteurs.js";
 
@@ -106,11 +106,27 @@ function changerArchivage(e) {
   rafraichir();
 }
 
+// Courbe discrète en fond du bandeau (réutilise la série d'épargne)
+function sparkline(serie) {
+  if (serie.length < 2) return "";
+  const L = 300, H = 60;
+  const valeurs = serie.map(p => p.valeur);
+  const min = Math.min(...valeurs);
+  const ecart = (Math.max(...valeurs) - min) || 1;
+  const x = i => i * L / (serie.length - 1);
+  const y = v => H - 6 - (v - min) / ecart * (H - 16);
+  const ligne = "M" + serie.map((p, i) => x(i).toFixed(1) + "," + y(p.valeur).toFixed(1)).join(" L");
+  return `<svg class="spark" viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <path class="spark-aire" d="${ligne} L${L},${H} L0,${H} Z"/>
+    <path class="spark-ligne" d="${ligne}"/></svg>`;
+}
+
 // Carte du haut de l'accueil : bandeau coloré (total général) + répartition par type de compte
 export function afficherPatrimoine() {
   const estTreso = c => c.type === "courant";
   const epargne = totalPar(c => !estTreso(c));
   const treso = totalPar(estTreso);
+  const total = epargne + treso;
 
   // Variation de l'épargne ce mois-ci : valeur actuelle moins celle de fin du mois dernier
   const serie = serieEpargne();
@@ -137,9 +153,10 @@ export function afficherPatrimoine() {
 
   document.getElementById("carte-patrimoine").innerHTML = `
     <div class="hero patrimoine-hero">
+      ${sparkline(serie)}
       <div>
         <div class="petit">Total général</div>
-        <div class="gros">${centimesVersEuros(epargne + treso)}</div>
+        <div class="gros" data-cle="patrimoine" data-montant="${total}">${htmlMontant(total)}</div>
         ${variation}
       </div>
       <i class="hero-icone" aria-hidden="true">💰</i>

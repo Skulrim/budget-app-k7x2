@@ -27,6 +27,7 @@ import { initNouvelleCategorie } from "./ui/nouvelleCategorie.js";
 import { initCreation } from "./ui/creation.js";
 import { initAide, ouvrirAideSiNouveau } from "./ui/aide.js";
 import { afficherBadgeAccueil, initAccueil } from "./ui/accueil.js";
+import { animerMontants } from "./ui/animations.js";
 
 // Les écrans à redessiner à chaque changement, dans l'ordre d'origine
 function rafraichir() {
@@ -60,6 +61,7 @@ function rafraichir() {
   afficherCourbeEpargne();
   afficherHistogrammeMois();
   afficherBadgeAccueil();
+  animerMontants();
 }
 
 function rafraichirTout() {

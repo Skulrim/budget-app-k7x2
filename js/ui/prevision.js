@@ -4,7 +4,7 @@
 import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
 import { joursRestants, moisCourant } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
-import { centimesVersEuros, echapper } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, htmlMontant } from "../noyau/outils.js";
 import { calculerPrevision } from "../noyau/prevision.js";
 import { calculerSolde, comptesActifs, porteeDuCompte } from "../noyau/comptes.js";
 import { rafraichir } from "../rendu.js";
@@ -169,7 +169,7 @@ function dessinerPrevision(portee, idZone, vide) {
         </div>
         <div>
           <div class="petit">Trésorerie prévue le ${date}</div>
-          <div class="prev-montant">${centimesVersEuros(p.prevu)}</div>
+<div class="prev-montant" data-cle="prev-${portee}" data-montant="${p.prevu}">${htmlMontant(p.prevu)}</div>
           <span class="pastille-etat${negatif ? " alerte" : ""}">${negatif ? "Découvert prévu" : "Dans le vert"}</span>
           <small class="mu-droite"> ${textePeriode()}</small>
         </div>
