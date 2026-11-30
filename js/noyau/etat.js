@@ -103,6 +103,29 @@ export function migrerCreeLe() {
     x.portee = porteeExclusion(x.cle);
     modifie = true;
   }
+  // Une seule fois par appareil : les opérations et virements déjà validés depuis un récurrent
+  // « mois suivant » (tous les mois validés) reçoivent la marque pourMoisSuivant. Les nouveaux la
+  // reçoivent à la validation. La date de modification est mise à jour pour que la marque
+  // parte vers le cloud (et donc vers l'appli de ta compagne).
+  if (!etat.reglages.moisSuivantHistorique) {
+    const maintenant = Date.now();
+    for (const r of etat.recurrentes || []) {
+      if (!r.pourMoisSuivant) continue;
+      for (const m of r.traites || []) {
+        const cibles = r.type === "virement"
+          ? etat.virements.filter(v => v.depuisId === r.depuisId && v.versId === r.versId)
+          : etat.operations.filter(o => o.sens === "revenu" && o.compteId === r.compteId
+              && o.categorie === r.categorie);
+        for (const x of cibles) {
+          if (x.pourMoisSuivant || !x.date.startsWith(m)) continue;
+          x.pourMoisSuivant = true;
+          x.modifieLe = maintenant;
+        }
+      }
+    }
+    etat.reglages.moisSuivantHistorique = true;
+    modifie = true;
+  }
   return modifie;
 }
 

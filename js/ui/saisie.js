@@ -12,6 +12,13 @@ import { remplirChoixCategories } from "./selecteurs.js";
 // (un objet, car un module ne peut pas réaffecter une variable importée)
 export const edition = { operation: null, virement: null, recurrence: null };
 
+// Si on valide un récurrent « mois suivant » depuis ce panneau, ce qu'on crée porte la même marque
+function marqueMoisSuivant() {
+  if (!edition.recurrence) return {};
+  const r = etat.recurrentes.find(x => x.id === edition.recurrence.id);
+  return r && r.pourMoisSuivant ? { pourMoisSuivant: true } : {};
+}
+
 function ajouterVirement() {
   const montant = eurosVersCentimes(document.getElementById("virement-montant").value);
   const date = document.getElementById("date-virement").value;
@@ -36,7 +43,8 @@ function ajouterVirement() {
     versId: vers,
     montant: montant,
     date: date,
-    note: document.getElementById("note-virement").value.trim().slice(0, 80)
+    note: document.getElementById("note-virement").value.trim().slice(0, 80),
+    ...marqueMoisSuivant()
   };
   if (edition.virement) {
     const v = etat.virements.find(x => x.id === edition.virement);
@@ -138,7 +146,8 @@ function ajouterOperation() {
     montant: montant,
     date: date,
     categorie: document.getElementById("choix-categorie").value,
-    note: document.getElementById("note-operation").value.trim().slice(0, 80)
+    note: document.getElementById("note-operation").value.trim().slice(0, 80),
+    ...marqueMoisSuivant()
   };
   const frequence = Number(document.getElementById("repeter").value);
   if (edition.operation) {

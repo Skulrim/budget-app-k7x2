@@ -181,7 +181,6 @@ export function afficherRecurrentes() {
   }).join("");
 }
 
-// Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initRecurrences() {
   document.getElementById("carte-a-valider").addEventListener("click", (e) => {
     const id = e.target.dataset.rec;
@@ -196,15 +195,17 @@ export function initRecurrences() {
     }
     if (act === "valider") {
       const date = dateEcheance(mois, r.jour);
+      // Un récurrent « mois suivant » transmet sa marque à ce qu'il crée
+      const suivant = r.pourMoisSuivant ? { pourMoisSuivant: true } : {};
       if (r.type === "virement") {
         etat.virements.push({
           ...nouvelEnregistrement("v"), depuisId: r.depuisId, versId: r.versId,
-          montant: r.montant, date: date, note: r.note || ""
+          montant: r.montant, date: date, note: r.note || "", ...suivant
         });
       } else {
         etat.operations.push({
           ...nouvelEnregistrement("o"), compteId: r.compteId, sens: r.sens, montant: r.montant,
-          date: date, categorie: r.categorie, note: r.note || ""
+          date: date, categorie: r.categorie, note: r.note || "", ...suivant
         });
       }
     }

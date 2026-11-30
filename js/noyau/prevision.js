@@ -13,7 +13,7 @@ function compteActif(id) {
 
 // Trésorerie prévue au dernier jour du mois pour une portée ("perso" ou "commun") :
 //   solde des comptes courants de cette portée
-//   − revenus « pour le mois suivant » déjà encaissés ce mois-ci (ex. salaire de fin de mois)
+//   − argent « pour le mois suivant » déjà encaissé ou viré ce mois-ci (salaire de fin de mois, virement fait à la paie)
 //   + récurrents du mois pas encore validés (revenus, dépenses, virements qui entrent ou sortent de ces comptes)
 //   − ce qu'il reste à dépenser dans chaque budget de cette portée (plafond − déjà dépensé),
 //     sans recompter les dépenses récurrentes de la même catégorie, déjà prises plus haut.
@@ -29,22 +29,25 @@ export function calculerPrevision(portee, dateDuJour = aujourdhui()) {
   const dansLePerimetre = c => estDeLaPortee(c) && !c.horsPrevision;
   const soldeBrut = totalPar(dansLePerimetre);
 
-  // Revenus « mois suivant » déjà encaissés ce mois-ci : ils sont dans le solde,
-  // mais ils serviront à payer le mois prochain, pas celui-ci.
+  // Argent « mois suivant » déjà passé ce mois-ci : opérations et virements qui portent la marque
+  // pourMoisSuivant (posée à la validation du récurrent, et synchronisée avec eux).
+  // Il est dans les soldes, mais il servira à payer le mois prochain, pas celui-ci.
+  //  - un revenu (ex. salaire) : retiré du compte qui le reçoit ;
+  //  - un virement : retiré du compte qui le reçoit, rendu au compte qui l'envoie
+  //    (il sortait déjà du salaire réservé).
   let reserve = 0;
-  const dejaVus = new Set();
-  for (const r of etat.recurrentes) {
-    if (r.type === "virement" || r.sens !== "revenu" || !r.pourMoisSuivant) continue;
-    if (!echeanceCeMois(r, mois) || !r.traites.includes(mois)) continue;
-    const compte = compteActif(r.compteId);
-    if (!compte || !dansLePerimetre(compte)) continue;
-    const marque = r.compteId + "|" + r.categorie;
-    if (dejaVus.has(marque)) continue; // deux récurrents identiques : on ne compte les opérations qu'une fois
-    dejaVus.add(marque);
-    reserve += etat.operations
-      .filter(o => o.sens === "revenu" && o.compteId === r.compteId
-        && o.categorie === r.categorie && o.date.startsWith(mois))
-      .reduce((s, o) => s + o.montant, 0);
+  for (const o of etat.operations) {
+    if (!o.pourMoisSuivant || o.sens !== "revenu" || !o.date.startsWith(mois)) continue;
+    const compte = compteActif(o.compteId);
+    if (compte && dansLePerimetre(compte)) reserve += o.montant;
+  }
+  for (const v of etat.virements) {
+    if (!v.pourMoisSuivant || !v.date.startsWith(mois)) continue;
+    const de = compteActif(v.depuisId), vers = compteActif(v.versId);
+    if (!de || !vers) continue;
+    const sortie = dansLePerimetre(de), entree = dansLePerimetre(vers);
+    if (sortie === entree) continue; // ne concerne pas cette portée (ou reste à l'intérieur)
+    reserve += entree ? v.montant : -v.montant;
   }
   const solde = soldeBrut - reserve;
 

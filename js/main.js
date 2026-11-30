@@ -73,6 +73,10 @@ function rafraichirTout() {
 // Les autres modules appellent rafraichir() via rendu.js, sans connaître les écrans
 brancherRendu({ rafraichir, rafraichirTout });
 
+// Les données locales sont chargées EN PREMIER, avant que la synchronisation ne démarre :
+// si une erreur survenait plus loin, l'appli ne pourrait pas écraser tes données par un état vide.
+charger();
+
 initNavigation();
 initAjustements();
 initTheme();
@@ -98,9 +102,8 @@ initPrevision();
 initAide();
 initAccueil();
 
-// Démarrage (même ordre qu'avant le découpage)
+// Démarrage
 appliquerTheme(themeEnregistre());
-charger();
 remplirChoixComptes();
 remplirChoixCategories();
 majChampVerse();
