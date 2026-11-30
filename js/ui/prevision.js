@@ -48,7 +48,10 @@ function nomEtIcone(categorie) {
 function contenuPanneau(p, portee) {
   const d = p.detail;
   let h = `<h2>${portee === "commun" ? "Compte commun" : "Mes comptes perso"}</h2>`;
-  h += ligneD("Solde aujourd'hui", centimesVersEuros(p.solde));
+  h += ligneD("Solde aujourd'hui", centimesVersEuros(p.solde + p.reserve));
+  if (p.reserve > 0) {
+    h += ligneD("Salaire déjà reçu, réservé au mois suivant", "− " + centimesVersEuros(p.reserve));
+  }
   // Comptes courants de cette portée : on peut en écarter un du calcul, durablement
   const comptes = comptesActifs().filter(c => c.type === "courant" && porteeDuCompte(c.id) === portee);
   if (comptes.length > 1 || comptes.some(c => c.horsPrevision)) {

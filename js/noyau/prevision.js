@@ -13,6 +13,7 @@ function compteActif(id) {
 
 // Trésorerie prévue au dernier jour du mois pour une portée ("perso" ou "commun") :
 //   solde des comptes courants de cette portée
+//   − revenus « pour le mois suivant » déjà encaissés ce mois-ci (ex. salaire de fin de mois)
 //   + récurrents du mois pas encore validés (revenus, dépenses, virements qui entrent ou sortent de ces comptes)
 //   − ce qu'il reste à dépenser dans chaque budget de cette portée (plafond − déjà dépensé),
 //     sans recompter les dépenses récurrentes de la même catégorie, déjà prises plus haut.
@@ -25,9 +26,28 @@ export function calculerPrevision(portee, dateDuJour = aujourdhui()) {
   const exclusions = new Set((etat.exclusions || [])
     .filter(x => x.mois === mois).map(x => x.cle));
   const estDeLaPortee = c => c.type === "courant" && porteeDuCompte(c.id) === portee;
-  // NOUVEAU : un compte écarté (horsPrevision) sort du calcul sans être supprimé
   const dansLePerimetre = c => estDeLaPortee(c) && !c.horsPrevision;
-  const solde = totalPar(dansLePerimetre);
+  const soldeBrut = totalPar(dansLePerimetre);
+
+  // Revenus « mois suivant » déjà encaissés ce mois-ci : ils sont dans le solde,
+  // mais ils serviront à payer le mois prochain, pas celui-ci.
+  let reserve = 0;
+  const dejaVus = new Set();
+  for (const r of etat.recurrentes) {
+    if (r.type === "virement" || r.sens !== "revenu" || !r.pourMoisSuivant) continue;
+    if (!echeanceCeMois(r, mois) || !r.traites.includes(mois)) continue;
+    const compte = compteActif(r.compteId);
+    if (!compte || !dansLePerimetre(compte)) continue;
+    const marque = r.compteId + "|" + r.categorie;
+    if (dejaVus.has(marque)) continue; // deux récurrents identiques : on ne compte les opérations qu'une fois
+    dejaVus.add(marque);
+    reserve += etat.operations
+      .filter(o => o.sens === "revenu" && o.compteId === r.compteId
+        && o.categorie === r.categorie && o.date.startsWith(mois))
+      .reduce((s, o) => s + o.montant, 0);
+  }
+  const solde = soldeBrut - reserve;
+
   let revenus = 0, depenses = 0, virements = 0;
   const recParCategorie = {};
   const detail = { revenus: [], depenses: [], virements: [], budgets: [] };
@@ -72,7 +92,7 @@ export function calculerPrevision(portee, dateDuJour = aujourdhui()) {
       detail.budgets.push({ cle: cle, exclu: exclu, categorie: b.categorie, plafond: b.montant, depense: depense, rec: rec, montant: net });
     }
   }
-  // Part des budgets déjà consommée (reprend le calcul de l'ancienne carte « Il te reste ») :
+  // Part des budgets déjà consommée :
   // budgets de cette portée + récurrentes de dépense sans budget, ramenés au dépensé du mois.
   let prevuBudgets = 0, depenseBudgets = 0;
   const budgetsPortee = etat.budgets.filter(b => b.portee === portee);
@@ -96,9 +116,8 @@ export function calculerPrevision(portee, dateDuJour = aujourdhui()) {
   return {
     ratioBudgets: prevuBudgets > 0 ? Math.min(1, depenseBudgets / prevuBudgets) : 0,
     fin: mois + "-" + String(dernierJourDuMois(mois)).padStart(2, "0"),
-    solde: solde, revenus: revenus, depenses: depenses, virements: virements, budgets: budgets,
+    solde: solde, reserve: reserve, revenus: revenus, depenses: depenses, virements: virements, budgets: budgets,
     prevu: solde + revenus - depenses + virements - budgets,
-    // NOUVEAU : même si tous les comptes sont écartés, la carte reste ouvrable pour les reprendre
     aDesComptes: comptesActifs().some(estDeLaPortee),
     detail: detail
   };
