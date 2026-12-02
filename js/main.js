@@ -28,6 +28,7 @@ import { initCreation } from "./ui/creation.js";
 import { initAide, ouvrirAideSiNouveau } from "./ui/aide.js";
 import { afficherBadgeAccueil, initAccueil } from "./ui/accueil.js";
 import { animerMontants } from "./ui/animations.js";
+import { initPuces } from "./ui/puces.js";
 
 // Les écrans à redessiner à chaque changement, dans l'ordre d'origine
 function rafraichir() {
@@ -89,6 +90,7 @@ initCategories();
 initEpargne();
 initPlacements();
 initSaisie();
+initPuces();
 initOperations();
 initNotifications();
 initBilan();

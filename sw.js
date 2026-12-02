@@ -1,4 +1,4 @@
-const VERSION = "budget-v16";
+const VERSION = "budget-v17";
 const FICHIERS = [
   "./", "./index.html", "./style.css", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
@@ -49,7 +49,8 @@ const FICHIERS = [
   "./js/ui/saisie.js",
   "./js/ui/sauvegarde.js",
   "./js/ui/selecteurs.js",
-  "./js/ui/theme.js"
+  "./js/ui/theme.js",
+  "./js/ui/puces.js"
 ];
 
 self.addEventListener("install", (e) => {

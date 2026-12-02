@@ -74,10 +74,10 @@ export function calculerPrevision(portee, dateDuJour = aujourdhui()) {
         if (!exclu) revenus += r.montant;
         detail.revenus.push({ cle: cle, exclu: exclu, categorie: r.categorie, montant: r.montant });
       } else {
-        if (!exclu) {
-          depenses += r.montant;
-          recParCategorie[r.categorie] = (recParCategorie[r.categorie] || 0) + r.montant;
-        }
+        // Même écarté, le récurrent garde sa place dans le budget de sa catégorie :
+        // l'écarter ne doit pas rendre cette place au budget (sinon il faut l'écarter lui aussi).
+        recParCategorie[r.categorie] = (recParCategorie[r.categorie] || 0) + r.montant;
+        if (!exclu) depenses += r.montant;
         detail.depenses.push({ cle: cle, exclu: exclu, categorie: r.categorie, montant: r.montant });
       }
     }

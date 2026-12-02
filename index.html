@@ -372,15 +372,17 @@
     </div>
 
     <div id="formulaire-operation" class="saisie">
-      <input id="montant" type="text" inputmode="decimal" placeholder="Montant (ex : 62,30)">
-      <span class="mu">Date</span>
-<input id="date-operation" type="date">
-      <select id="choix-compte"></select>
-      <select id="choix-sens">
+      <input id="montant" type="text" inputmode="decimal" placeholder="0,00 €" autocomplete="off">
+      <div id="puces-sens" class="segments"></div>
+      <select id="choix-sens" hidden>
         <option value="depense">Dépense</option>
         <option value="revenu">Revenu</option>
       </select>
-      <select id="choix-categorie"></select>
+      <div id="puces-categorie" class="puces"></div>
+      <select id="choix-categorie" hidden></select>
+      <div id="puces-date" class="segments"></div>
+      <input id="date-operation" type="date" hidden>
+      <select id="choix-compte"></select>
       <input id="note-operation" type="text" maxlength="80" placeholder="Note (facultative)">
       <div id="ligne-repeter" class="champs">
         <span class="mu">Répéter cette opération</span>
