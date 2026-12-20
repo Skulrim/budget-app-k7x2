@@ -1,14 +1,14 @@
 // Récurrences : carte « À valider », formulaire, liste.
 
 import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
-import { dateEcheance, moisDecale } from "../noyau/dates.js";
+import { dateEcheance, moisCourant, moisDecale, nomMois } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
 import { FREQUENCES, aValider } from "../noyau/recurrences.js";
 import { rafraichir } from "../rendu.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
 import { afficherFormulaire, edition, preparerSaisie } from "./saisie.js";
-import { remplirChoixCategories } from "./selecteurs.js";
+import { remplirChoixCategories, remplirChoixCategoriesRec } from "./selecteurs.js";
 
 export function afficherAValider() {
   const zone = document.getElementById("carte-a-valider");
@@ -92,15 +92,80 @@ function majChampsRecurrence() {
   document.getElementById("rec-usage").hidden = !(virement || revenu);
 }
 
+// Identifiant du récurrent en cours de modification (null = création)
+let enEdition = null;
+
+const $ = id => document.getElementById(id);
+
+function viderFormulaireRecurrence() {
+  $("rec-montant").value = "";
+  $("rec-jour").value = "";
+  $("rec-note").value = "";
+}
+
+// Repasse le formulaire en mode « Nouveau »
+function quitterEdition() {
+  enEdition = null;
+  $("titre-recurrence").textContent = "Nouveau";
+  $("bouton-recurrence").textContent = "Enregistrer";
+  $("annuler-recurrence").hidden = true;
+  const garder = $("rec-debut").querySelector('option[value="garder"]');
+  if (garder) garder.remove();
+  $("rec-debut").value = "0";
+}
+
+// Remplit le formulaire avec un récurrent existant. Renvoie un message d'erreur, ou "" si tout va bien.
+function ouvrirEditionRecurrence(r) {
+  const virement = r.type === "virement";
+  $("rec-type").value = virement ? "virement" : "operation";
+  if (virement) {
+    $("rec-depuis").value = r.depuisId;
+    $("rec-vers").value = r.versId;
+    if ($("rec-depuis").value !== r.depuisId || $("rec-vers").value !== r.versId) {
+      return "Un des comptes de ce virement est archivé : réactive-le pour modifier ce récurrent.";
+    }
+  } else {
+    $("rec-compte").value = r.compteId;
+    if ($("rec-compte").value !== r.compteId) {
+      return "Ce compte est archivé : réactive-le pour modifier ce récurrent.";
+    }
+    $("rec-sens").value = r.sens;
+    remplirChoixCategoriesRec();
+    $("rec-categorie").value = r.categorie;
+  }
+  $("rec-usage").value = r.pourMoisSuivant ? "suivant" : "courant";
+  majChampsRecurrence();
+  $("rec-montant").value = (r.montant / 100).toFixed(2).replace(".", ",");
+  $("rec-jour").value = String(r.jour);
+  $("rec-frequence").value = String(r.frequence || 1);
+  $("rec-note").value = r.note || "";
+  // Premier passage : par défaut, on garde le calendrier actuel
+  const debut = $("rec-debut");
+  if (!debut.querySelector('option[value="garder"]')) {
+    const option = document.createElement("option");
+    option.value = "garder";
+    debut.prepend(option);
+  }
+  debut.querySelector('option[value="garder"]').textContent = "Calendrier inchangé (depuis " + nomMois(r.debut) + ")";
+  debut.value = "garder";
+  enEdition = r.id;
+  $("titre-recurrence").textContent = "Modifier le récurrent";
+  $("bouton-recurrence").textContent = "Enregistrer la modification";
+  $("annuler-recurrence").hidden = false;
+  $("message-recurrence").textContent = "";
+  $("titre-recurrence").scrollIntoView({ behavior: "smooth", block: "start" });
+  return "";
+}
+
 function enregistrerRecurrence() {
-  const type = document.getElementById("rec-type").value;
-  const montant = eurosVersCentimes(document.getElementById("rec-montant").value);
-  const jour = Number(document.getElementById("rec-jour").value);
-  const message = document.getElementById("message-recurrence");
+  const type = $("rec-type").value;
+  const montant = eurosVersCentimes($("rec-montant").value);
+  const jour = Number($("rec-jour").value);
+  const message = $("message-recurrence");
   let base;
   if (type === "virement") {
-    const depuisId = document.getElementById("rec-depuis").value;
-    const versId = document.getElementById("rec-vers").value;
+    const depuisId = $("rec-depuis").value;
+    const versId = $("rec-vers").value;
     if (!depuisId || !versId) {
       message.textContent = "Choisis deux comptes";
       return;
@@ -111,19 +176,19 @@ function enregistrerRecurrence() {
     }
     base = {
       type: "virement", depuisId: depuisId, versId: versId,
-      pourMoisSuivant: document.getElementById("rec-usage").value === "suivant"
+      pourMoisSuivant: $("rec-usage").value === "suivant"
     };
   } else {
-    const compteId = document.getElementById("rec-compte").value;
-    const categorie = document.getElementById("rec-categorie").value;
+    const compteId = $("rec-compte").value;
+    const categorie = $("rec-categorie").value;
     if (!compteId || !categorie) {
       message.textContent = "Choisis un compte et une catégorie";
       return;
     }
-    const sens = document.getElementById("rec-sens").value;
+    const sens = $("rec-sens").value;
     base = {
       compteId: compteId, sens: sens, categorie: categorie,
-      pourMoisSuivant: sens === "revenu" && document.getElementById("rec-usage").value === "suivant"
+      pourMoisSuivant: sens === "revenu" && $("rec-usage").value === "suivant"
     };
   }
   if (isNaN(montant) || montant <= 0) {
@@ -134,17 +199,50 @@ function enregistrerRecurrence() {
     message.textContent = "Le jour doit être entre 1 et 31";
     return;
   }
+  const frequence = Number($("rec-frequence").value);
+  const note = $("rec-note").value.trim().slice(0, 80);
+  const choixDebut = $("rec-debut").value;
+
+  if (enEdition) {
+    const i = etat.recurrentes.findIndex(x => x.id === enEdition);
+    if (i === -1) {
+      message.textContent = "Ce récurrent n'existe plus (supprimé entre-temps)";
+      quitterEdition();
+      return;
+    }
+    const ancien = etat.recurrentes[i];
+    // Calendrier : inchangé, sauf si la fréquence change (on repart de ce mois-ci, sinon
+    // d'anciens mois jamais prévus apparaîtraient « à valider »), ou si un autre départ est choisi.
+    let debut = ancien.debut;
+    let remarque = "";
+    if (choixDebut !== "garder") {
+      debut = moisDecale(Number(choixDebut));
+    } else if (frequence !== (ancien.frequence || 1)) {
+      debut = moisCourant();
+      remarque = " (nouveau rythme à partir de ce mois-ci)";
+    }
+    // Les mois déjà validés (traites) sont conservés : rien n'est proposé deux fois
+    etat.recurrentes[i] = {
+      id: ancien.id, creeLe: ancien.creeLe, ...base,
+      montant: montant, jour: jour, frequence: frequence, note: note,
+      debut: debut, traites: ancien.traites || []
+    };
+    quitterEdition();
+    viderFormulaireRecurrence();
+    message.textContent = "Récurrent modifié" + remarque;
+    sauvegarder();
+    rafraichir();
+    return;
+  }
+
   etat.recurrentes.push({
     ...nouvelEnregistrement("r"), ...base, montant: montant, jour: jour,
-    frequence: Number(document.getElementById("rec-frequence").value),
-    note: document.getElementById("rec-note").value.trim().slice(0, 80),
-    debut: moisDecale(Number(document.getElementById("rec-debut").value)),
+    frequence: frequence, note: note,
+    debut: moisDecale(Number(choixDebut)),
     traites: []
   });
   message.textContent = "Ajouté";
-  document.getElementById("rec-montant").value = "";
-  document.getElementById("rec-jour").value = "";
-  document.getElementById("rec-note").value = "";
+  viderFormulaireRecurrence();
   sauvegarder();
   rafraichir();
 }
@@ -166,6 +264,7 @@ export function afficherRecurrentes() {
           <i class="pastille">↔️</i>
           <div>Virement<small>${rythme} · ${de ? echapper(de.nom) : "?"} → ${vers ? echapper(vers.nom) : "?"}</small>${note}</div>
           <span>${centimesVersEuros(r.montant)}</span>
+          <button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">✎</button>
           <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">✕</button>
         </div>`;
     }
@@ -176,6 +275,7 @@ export function afficherRecurrentes() {
         <i class="pastille">${iconeCategorie(r.categorie)}</i>
         <div>${nomCategorie(r.categorie)}<small>${rythme} · ${compte ? echapper(compte.nom) : "?"}</small>${note}</div>
         <span>${signe} ${centimesVersEuros(r.montant)}</span>
+        <button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">✎</button>
         <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">✕</button>
       </div>`;
   }).join("");
@@ -214,13 +314,30 @@ export function initRecurrences() {
     rafraichir();
   });
   document.getElementById("liste-recurrentes").addEventListener("click", (e) => {
+    const aModifier = e.target.dataset.recEdit;
+    if (aModifier) {
+      const r = etat.recurrentes.find(x => x.id === aModifier);
+      if (!r) return;
+      const erreur = ouvrirEditionRecurrence(r);
+      if (erreur) $("message-recurrence").textContent = erreur;
+      return;
+    }
     const id = e.target.dataset.recSupp;
     if (!id) return;
+    if (id === enEdition) {
+      quitterEdition();
+      viderFormulaireRecurrence();
+    }
     supprimerAvecAnnulation("Opération récurrente supprimée", () => {
       etat.recurrentes = etat.recurrentes.filter(r => r.id !== id);
     });
   });
   document.getElementById("bouton-recurrence").addEventListener("click", enregistrerRecurrence);
+  document.getElementById("annuler-recurrence").addEventListener("click", () => {
+    quitterEdition();
+    viderFormulaireRecurrence();
+    $("message-recurrence").textContent = "";
+  });
   document.getElementById("rec-type").addEventListener("change", majChampsRecurrence);
   document.getElementById("rec-sens").addEventListener("change", majChampsRecurrence);
 }

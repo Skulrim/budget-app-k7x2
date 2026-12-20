@@ -3,7 +3,7 @@
 import { NOMS_TYPES, TYPES_PLACEMENT, calculerSolde, comptesActifs, estPlacement, iconeType, netVerse, ordreType, totalPar, valeurEstimee } from "../noyau/comptes.js";
 import { serieEpargne } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
-import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, nouvelEnregistrement, htmlMontant } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, normaliser, nouvelEnregistrement, htmlMontant } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
 import { remplirChoixCategories, remplirChoixComptes } from "./selecteurs.js";
 
@@ -63,21 +63,105 @@ export function afficherComptes() {
   dessinerComptes("liste-placements", estPlacement);
 }
 
+// Identifiant du compte en cours de renommage (null = aucun)
+let enRenommage = null;
+
+// Un nom de compte doit être unique (sans tenir compte des majuscules ni des accents)
+function nomDejaPris(nom, saufId) {
+  const n = normaliser(nom);
+  return etat.comptes.some(c => c.id !== saufId && normaliser(c.nom) === n);
+}
+
 export function afficherGestionComptes() {
   const actifs = document.getElementById("gestion-comptes");
   const archives = document.getElementById("comptes-archives");
-  actifs.innerHTML = "";
-  archives.innerHTML = "";
+  // Redessiné à chaque changement (synchro comprise) : on garde ce qui est en cours de saisie
+  const enCours = document.getElementById("renommer-nom");
+  const saisie = enCours ? enCours.value : null;
+  let htmlActifs = "", htmlArchives = "";
   for (const c of etat.comptes.filter(c => c.type !== "externe")) {
-    const ligne = `
+    const commun = c.proprietaire === "commun" ? " · commun" : "";
+    const ligne = c.id === enRenommage ? `
       <div class="op">
-        <div>${echapper(c.nom)}<small>${echapper(NOMS_TYPES[c.type] || c.type)}</small></div>
+        <div>
+          <div class="saisie">
+            <input id="renommer-nom" type="text" maxlength="60" value="${echapper(c.nom)}" placeholder="Nouveau nom">
+          </div>
+          <div class="actions-rec">
+            <button type="button" class="lien-action" data-renommer-ok="${c.id}">Enregistrer</button>
+            <button type="button" class="lien-action" data-renommer-annuler="1">Annuler</button>
+          </div>
+          ${c.proprietaire === "commun" ? `<small>Le nouveau nom sera aussi visible par l'autre personne.</small>` : ""}
+        </div>
+      </div>` : `
+      <div class="op">
+        <div>${echapper(c.nom)}<small>${echapper(NOMS_TYPES[c.type] || c.type)}${commun}</small></div>
+        <button class="supprimer" data-renommer="${c.id}" aria-label="Renommer « ${echapper(c.nom)} »">✎</button>
         <button class="lien-action" data-id="${c.id}"
           data-action="${c.archive ? "reactiver" : "archiver"}">
           ${c.archive ? "Réactiver" : "Archiver"}</button>
       </div>`;
-    if (c.archive) archives.innerHTML += ligne;
-    else actifs.innerHTML += ligne;
+    if (c.archive) htmlArchives += ligne;
+    else htmlActifs += ligne;
+  }
+  actifs.innerHTML = htmlActifs;
+  archives.innerHTML = htmlArchives;
+  const champ = document.getElementById("renommer-nom");
+  if (champ && saisie !== null) champ.value = saisie;
+}
+
+// Renomme un compte. Renvoie { ok, message }.
+export function renommerCompte(id, nomBrut) {
+  const compte = etat.comptes.find(c => c.id === id);
+  if (!compte || compte.type === "externe") return { ok: false, message: "Compte introuvable" };
+  const nom = String(nomBrut).trim().slice(0, 60);
+  if (nom === "") return { ok: false, message: "Donne un nom au compte" };
+  if (nom === compte.nom) return { ok: true, message: "" };
+  if (nomDejaPris(nom, id)) return { ok: false, message: "Ce nom existe déjà" };
+  compte.nom = nom;
+  sauvegarder();
+  remplirChoixComptes();
+  remplirChoixCategories();
+  rafraichir();
+  return { ok: true, message: "Compte renommé" };
+}
+
+function quitterRenommage() {
+  enRenommage = null;
+  const champ = document.getElementById("renommer-nom");
+  if (champ) champ.remove();
+  afficherGestionComptes();
+}
+
+function gererRenommage(e) {
+  const message = document.getElementById("message-gestion");
+  if (e.target.dataset.renommer) {
+    enRenommage = e.target.dataset.renommer;
+    message.textContent = "";
+    const ancien = document.getElementById("renommer-nom");
+    if (ancien) ancien.remove(); // on ne reprend pas la saisie d'un autre compte
+    afficherGestionComptes();
+    const champ = document.getElementById("renommer-nom");
+    champ.focus();
+    champ.select();
+  } else if (e.target.dataset.renommerOk) {
+    const r = renommerCompte(e.target.dataset.renommerOk, document.getElementById("renommer-nom").value);
+    message.textContent = r.message;
+    if (r.ok) quitterRenommage();
+  } else if (e.target.dataset.renommerAnnuler) {
+    message.textContent = "";
+    quitterRenommage();
+  }
+}
+
+function toucheRenommage(e) {
+  if (e.target.id !== "renommer-nom") return;
+  if (e.key === "Enter") {
+    const bouton = document.querySelector("[data-renommer-ok]");
+    if (bouton) bouton.click();
+  } else if (e.key === "Escape") {
+    const bouton = document.querySelector("[data-renommer-annuler]");
+    if (bouton) bouton.click();
   }
 }
 
@@ -180,7 +264,7 @@ export function ajouterCompte(nomBrut, type, proprietaire, texteSolde, texteVers
   const solde = texte === "" ? 0 : eurosVersCentimes(texte);
   if (nom === "") return { ok: false, message: "Donne un nom au compte" };
   if (isNaN(solde)) return { ok: false, message: "Solde invalide" };
-  if (etat.comptes.some(c => c.nom.toLowerCase() === nom.toLowerCase())) {
+  if (nomDejaPris(nom, null)) {
     return { ok: false, message: "Ce nom existe déjà" };
   }
   let verse = 0;
@@ -219,8 +303,12 @@ function creerCompte() {
 }
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initComptes() {
-  document.getElementById("gestion-comptes").addEventListener("click", changerArchivage);
-  document.getElementById("comptes-archives").addEventListener("click", changerArchivage);
+  for (const id of ["gestion-comptes", "comptes-archives"]) {
+    const zone = document.getElementById(id);
+    zone.addEventListener("click", changerArchivage);
+    zone.addEventListener("click", gererRenommage);
+    zone.addEventListener("keydown", toucheRenommage);
+  }
   document.getElementById("compte-type").addEventListener("change", majChampVerse);
   document.getElementById("bouton-compte").addEventListener("click", creerCompte);
 }

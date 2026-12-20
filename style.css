@@ -121,6 +121,8 @@ h2 {
   outline: 2px solid var(--accent); outline-offset: 1px;
 }
 .saisie button { background: var(--accent); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+/* Bouton secondaire dans un formulaire (Annuler, Exporter d'abord…) : discret, pas un 2e bouton principal */
+.saisie button.lien-action { background: none; color: var(--accent); border: 1px solid var(--bord); font-weight: normal; }
 .saisie p { margin: 0; font-size: 14px; color: var(--discret); }
 .saisie button:active, .lien-action:active, #bouton-plus:active { transform: scale(0.97); }
 .panneau-contenu select { width: 100%; margin-bottom: 8px; }
