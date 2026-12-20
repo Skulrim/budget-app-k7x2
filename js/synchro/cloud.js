@@ -104,6 +104,13 @@ export function arreterCloud() {
   uidActif = null;
 }
 
+// Changement de compte : l'appareil n'est plus lié à l'ancien compte (repères de synchro,
+// choix d'espace commun). Au prochain démarrage, il se lie au compte connecté et repart du cloud.
+export function oublierCompteDeLAppareil() {
+  arreterCloud();
+  try { localStorage.removeItem(CLE_META); } catch (e) {}
+}
+
 // utilisateur : { uid, email }
 // mesRappels : statut(code), miseAJour(), confirmer(texte) -> booléen, alerte(texte)
 export async function demarrerCloud(utilisateur, mesRappels) {
@@ -215,7 +222,12 @@ function traiterSnapshot(nom, snap) {
   majMeta(nom, { dernierPull: max });
   if (change) {
     sauvegarder();
-    rappels.miseAJour();
+    // Une erreur d'affichage ne doit jamais bloquer la synchro (démarrage du commun, envois)
+    try {
+      rappels.miseAJour();
+    } catch (e) {
+      console.error("Affichage après synchronisation impossible", e);
+    }
   }
   canal.premier = true;
   statutCanal(nom, "ok");

@@ -1,6 +1,6 @@
 // Point d'entrée : branche les écouteurs de chaque module, puis démarre l'appli.
 
-import { charger } from "./noyau/etat.js";
+import { charger, incidentChargement } from "./noyau/etat.js";
 import { brancherRendu } from "./rendu.js";
 import { afficherAjustements, initAjustements } from "./ui/ajustements.js";
 import { afficherBadges, afficherSeries, verifierBadges } from "./ui/badges.js";
@@ -65,6 +65,25 @@ function rafraichir() {
   animerMontants();
 }
 
+// Données locales illisibles au démarrage : on prévient, une fois l'écran affiché
+const TEXTES_INCIDENT = {
+  "illisible": "Les données enregistrées sur cet appareil étaient illisibles.\n\n"
+    + "Une copie intacte a été mise de côté dans le navigateur, sans être modifiée.\n\n"
+    + "L'appli repart de zéro : si tu es connecté, tes données reviennent du cloud. "
+    + "Sinon, importe ta dernière sauvegarde (⚙ Réglages).",
+  "copie-impossible": "Les données enregistrées sur cet appareil sont illisibles, et l'espace manque pour en garder une copie.\n\n"
+    + "Pour ne pas les écraser, plus rien n'est enregistré sur cet appareil. "
+    + "Libère de l'espace (ou importe ta dernière sauvegarde), puis recharge.",
+  "stockage-inaccessible": "Le navigateur refuse l'accès au stockage de l'appli (navigation privée ?).\n\n"
+    + "Rien ne sera enregistré sur cet appareil pendant cette session."
+};
+
+function signalerIncident() {
+  const incident = incidentChargement();
+  if (!incident) return;
+  setTimeout(() => alert(TEXTES_INCIDENT[incident.raison] || TEXTES_INCIDENT.illisible), 300);
+}
+
 function rafraichirTout() {
   remplirChoixCategories();
   remplirChoixBudget();
@@ -77,6 +96,7 @@ brancherRendu({ rafraichir, rafraichirTout });
 // Les données locales sont chargées EN PREMIER, avant que la synchronisation ne démarre :
 // si une erreur survenait plus loin, l'appli ne pourrait pas écraser tes données par un état vide.
 charger();
+signalerIncident(); // juste après le chargement : même si la suite du démarrage échouait
 
 initNavigation();
 initAjustements();

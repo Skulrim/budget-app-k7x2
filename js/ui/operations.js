@@ -7,13 +7,18 @@ import { centimesVersEuros, echapper } from "../noyau/outils.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
 import { cliquerEdition } from "./saisie.js";
 
+// Nom d'un compte pour l'affichage ; « ? » s'il n'est pas encore arrivé (synchro partielle)
+function nomCompte(compte) {
+  return echapper(compte ? compte.nom : "?");
+}
+
 export function ligneOperation(op) {
   const compte = etat.comptes.find(c => c.id === op.compteId);
   const signe = op.sens === "revenu" ? "+" : "−";
   return `
     <div class="op">
       <i class="pastille cliquable" data-edit="${op.id}">${iconeCategorie(op.categorie)}</i>
-      <div class="cliquable" data-edit="${op.id}">${nomCategorie(op.categorie)}<small>${op.date} · ${echapper(compte.nom)}</small>${op.note ? `<small>${echapper(op.note)}</small>` : ""}</div>
+      <div class="cliquable" data-edit="${op.id}">${nomCategorie(op.categorie)}<small>${op.date} · ${nomCompte(compte)}</small>${op.note ? `<small>${echapper(op.note)}</small>` : ""}</div>
       <span class="${op.sens} cliquable" data-edit="${op.id}">${signe} ${centimesVersEuros(op.montant)}</span>
       <button class="supprimer" data-id="${op.id}" data-type="op" aria-label="Supprimer">✕</button>
     </div>`;
@@ -23,7 +28,7 @@ export function ligneVirement(v) {
   const depuis = etat.comptes.find(c => c.id === v.depuisId);
   const vers = etat.comptes.find(c => c.id === v.versId);
   // Versement venu de l'autre personne (compte « externe » de l'espace commun) : lecture seule
-  const miroir = depuis.type === "externe" || vers.type === "externe";
+  const miroir = (depuis && depuis.type === "externe") || (vers && vers.type === "externe");
   const edit = miroir ? "" : ` data-edit-virement="${v.id}"`;
   const cliquable = miroir ? "" : "cliquable";
   const bouton = miroir
@@ -32,7 +37,7 @@ export function ligneVirement(v) {
   return `
     <div class="op">
       <i class="pastille ${cliquable}"${edit}>↔️</i>
-      <div class="${cliquable}"${edit}>${miroir ? "Versement" : "Virement"}<small>${v.date} · ${echapper(depuis.nom)} → ${echapper(vers.nom)}</small>${v.note ? `<small>${echapper(v.note)}</small>` : ""}</div>
+      <div class="${cliquable}"${edit}>${miroir ? "Versement" : "Virement"}<small>${v.date} · ${nomCompte(depuis)} → ${nomCompte(vers)}</small>${v.note ? `<small>${echapper(v.note)}</small>` : ""}</div>
       <span class="${cliquable}"${edit}>${centimesVersEuros(v.montant)}</span>
       ${bouton}
     </div>`;

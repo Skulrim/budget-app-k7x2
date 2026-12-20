@@ -4,6 +4,7 @@
 
 import { LISTES_SUIVIES, appliquerChangementDistant, cleDe, espaceConnu, etat } from "./etat.js";
 import { idsCommun } from "./espaces.js";
+import { enregistrementValide } from "./validation.js";
 
 export function refDoc(liste, cle) {
   return liste + "~" + cle;
@@ -82,6 +83,11 @@ export function fusionnerDistant(doc) {
     return appliquerChangementDistant(liste, cle, null, modifieLe);
   }
   if (!data || typeof data !== "object" || cleDe(liste, data) !== cle) return false;
+  // Document mal formé : ignoré, l'état local n'est pas touché
+  if (!enregistrementValide(liste, data)) {
+    console.warn("Document du cloud ignoré (format invalide)", liste, cle);
+    return false;
+  }
   const trace = (etat.suppressions || []).find(s => s.liste === liste && s.cle === cle);
   if (trace && trace.le >= modifieLe) return false; // supprimé ici après : on ne ressuscite pas
   // Récurrents : les mois déjà validés (traites) ne se perdent jamais, quel que soit l'appareil
@@ -95,7 +101,7 @@ export function fusionnerDistant(doc) {
     }
     data = { ...data, traites: toutes };
   }
-    // Compte « externe » (prénom de l'autre personne) : un changement de nom est toujours accepté
+  // Compte « externe » (prénom de l'autre personne) : un changement de nom est toujours accepté
   if (liste === "comptes" && data.type === "externe" && local && local.type === "externe") {
     if (local.nom === data.nom) return false;
     return appliquerChangementDistant(liste, cle, data, local.modifieLe);

@@ -1,0 +1,14 @@
+# Réglages personnels de Claude Code (ne pas partager)
+.claude/settings.local.json
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Journaux et fichiers temporaires
+*.log
+*.tmp
+
+# Sauvegardes exportées depuis l'appli (données personnelles)
+budget-sauvegarde-*.json

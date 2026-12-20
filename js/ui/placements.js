@@ -147,6 +147,7 @@ export function afficherValorisations() {
     .slice(0, 10);
   for (const v of recentes) {
     const compte = etat.comptes.find(c => c.id === v.compteId);
+    if (!compte) continue; // compte pas encore reçu (synchro partielle)
     zone.innerHTML += `
       <div class="op">
         <div>${echapper(compte.nom)}<small>${v.date}</small><small>${texteGain(v.valeur, verseAu(compte, v.date))}</small></div>

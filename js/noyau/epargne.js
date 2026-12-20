@@ -1,7 +1,7 @@
 // Calculs d'épargne : enveloppes d'objectifs, virements du mois, historique et courbe.
 
-import { estPlacement, totalAjustements, totalPar } from "./comptes.js";
-import { dateDuMoment, dernierJourDuMois, moisCourant, moisEntre } from "./dates.js";
+import { estPlacement, totalAjustements, valeurPlacementAu } from "./comptes.js";
+import { aujourdhui, dateDuMoment, dernierJourDuMois, moisCourant, moisEntre } from "./dates.js";
 import { etat } from "./etat.js";
 
 export function totalEnveloppes() {
@@ -47,22 +47,8 @@ export function premiereUtilisation() {
 }
 
 function soldeAu(compte, date) {
+  if (estPlacement(compte)) return valeurPlacementAu(compte, date);
   let solde = compte.soldeDepart;
-  if (estPlacement(compte)) {
-    let ref = null;
-    for (const v of etat.valorisations) {
-      if (v.compteId !== compte.id || v.date > date) continue;
-      if (!ref || v.date > ref.date
-          || (v.date === ref.date && v.creeLe > ref.creeLe)) ref = v;
-    }
-    if (ref) solde = ref.valeur;
-    for (const v of etat.virements) {
-      if (v.date > date || (ref && v.date <= ref.date)) continue;
-      if (v.versId === compte.id) solde += v.montant;
-      if (v.depuisId === compte.id) solde -= v.montant;
-    }
-    return solde;
-  }
   for (const op of etat.operations) {
     if (op.compteId !== compte.id || op.date > date) continue;
     solde += op.sens === "revenu" ? op.montant : -op.montant;
@@ -84,14 +70,17 @@ function debutHistorique() {
   return dates.length > 0 ? dates.sort()[0].slice(0, 7) : null;
 }
 
+// Épargne de fin de mois sur les 12 derniers mois (mois en cours : valeur à ce jour).
+// Tous les mois suivent la même règle, comptes archivés compris : un compte archivé garde
+// son historique, et son solde actuel (normalement nul) compte comme les autres.
 export function serieEpargne() {
   const debut = debutHistorique();
   if (!debut) return [];
-  return moisEntre(debut, moisCourant()).slice(-12).map(m => {
-    if (m === moisCourant()) {
-      return { mois: m, valeur: totalPar(c => c.type !== "courant") };
-    }
-    const date = m + "-" + String(dernierJourDuMois(m)).padStart(2, "0");
+  const courant = moisCourant();
+  return moisEntre(debut, courant).slice(-12).map(m => {
+    const date = m === courant
+      ? aujourdhui()
+      : m + "-" + String(dernierJourDuMois(m)).padStart(2, "0");
     let total = 0;
     for (const c of etat.comptes) {
       if (c.type !== "courant" && c.type !== "externe") total += soldeAu(c, date);

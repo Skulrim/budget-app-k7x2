@@ -5,22 +5,59 @@ import { espaceDe, idsCommun } from "../noyau/espaces.js";
 import { LISTES_SUIVIES, etat, migrerCreeLe, sauvegarder } from "../noyau/etat.js";
 import { etatValide } from "../noyau/validation.js";
 import { rafraichir } from "../rendu.js";
+import { montrerNotif } from "./notifications.js";
 import { afficherRappels } from "./rappels.js";
 import { remplirChoixCategories, remplirChoixComptes } from "./selecteurs.js";
 
-export function exporterSauvegarde() {
-  etat.reglages.dernierExport = aujourdhui();
+// La date du dernier export n'est enregistrée qu'une fois l'export réussi
+function exportReussi(date) {
+  etat.reglages.dernierExport = date;
   sauvegarder();
-  const contenu = JSON.stringify(
-    { version: 1, exporteLe: new Date().toISOString(), etat: etat }, null, 2);
-  const blob = new Blob([contenu], { type: "application/json" });
+  afficherRappels();
+}
+
+function telecharger(blob, nom) {
   const url = URL.createObjectURL(blob);
   const lien = document.createElement("a");
   lien.href = url;
-  lien.download = "budget-sauvegarde-" + new Date().toLocaleDateString("sv-SE") + ".json";
+  lien.download = nom;
+  document.body.appendChild(lien);
   lien.click();
-  URL.revokeObjectURL(url);
-  afficherRappels();
+  lien.remove();
+  // Révoquer tout de suite peut annuler le téléchargement (Safari) : on attend
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// Sur téléphone (surtout iPhone en appli installée, où le téléchargement d'un fichier
+// généré est peu fiable), on passe par le menu de partage : « Enregistrer dans Fichiers »…
+// Ailleurs, téléchargement classique.
+// Doit être appelée directement depuis un clic : le partage l'exige.
+export function exporterSauvegarde() {
+  const date = aujourdhui();
+  const nom = "budget-sauvegarde-" + date + ".json";
+  // La sauvegarde contient déjà la date de cet export
+  const copie = { ...etat, reglages: { ...etat.reglages, dernierExport: date } };
+  const contenu = JSON.stringify(
+    { version: 1, exporteLe: new Date().toISOString(), etat: copie }, null, 2);
+  const blob = new Blob([contenu], { type: "application/json" });
+
+  const fichier = typeof File === "function" ? new File([blob], nom, { type: "application/json" }) : null;
+  const tactile = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  if (tactile && fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    navigator.share({ files: [fichier], title: nom })
+      .then(() => {
+        exportReussi(date);
+        montrerNotif("Sauvegarde exportée");
+      })
+      .catch((e) => {
+        if (e && e.name === "AbortError") return; // partage annulé : rien n'est enregistré
+        telecharger(blob, nom);
+        exportReussi(date);
+      });
+    return;
+  }
+  telecharger(blob, nom);
+  exportReussi(date);
 }
 
 // Construit le nouvel état à partir de la sauvegarde.

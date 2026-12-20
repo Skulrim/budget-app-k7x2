@@ -19,22 +19,55 @@ export function depenseDuMois(portee, categorieId, mois = moisCourant()) {
   return total;
 }
 
+// Ce que je verse au commun pendant un mois : virements de mes comptes perso vers les comptes
+// communs, moins ceux qui en reviennent. Les versements de l'autre personne (compte « externe »)
+// ne passent pas par mes comptes perso : ils ne comptent pas.
+function versementsAuCommun(mois) {
+  let total = 0;
+  for (const v of etat.virements) {
+    if (!v.date.startsWith(mois)) continue;
+    const de = porteeDuCompte(v.depuisId), vers = porteeDuCompte(v.versId);
+    if (de === "perso" && vers === "commun") total += v.montant;
+    if (de === "commun" && vers === "perso") total -= v.montant;
+  }
+  return total;
+}
+
+// Mes besoins d'un mois pour le matelas de sécurité : mes dépenses perso + ma part du commun
+// (ce que j'y verse). Les dépenses payées depuis le compte commun ne comptent pas directement :
+// elles sont partagées, et ma part est déjà dans mes versements.
+// Moyenne des 3 derniers mois complets qui ont une activité ; sans historique, estimation
+// à partir de mes budgets perso et de mes virements récurrents vers le commun.
 export function depensesMensuelles() {
-  const totaux = [];
+  const mois = [];
   for (let n = 1; n <= 3; n++) {
-    const mois = moisDecale(-n);
-    let total = 0;
+    const m = moisDecale(-n);
+    let perso = 0;
     for (const op of etat.operations) {
-      if (op.sens === "depense" && op.date.startsWith(mois)) total += op.montant;
+      if (op.sens === "depense" && op.date.startsWith(m) && porteeDuCompte(op.compteId) === "perso") {
+        perso += op.montant;
+      }
     }
-    if (total > 0) totaux.push(total);
+    const versements = Math.max(0, versementsAuCommun(m));
+    if (perso + versements > 0) mois.push({ perso, versements });
   }
-  if (totaux.length > 0) {
-    const somme = totaux.reduce((a, b) => a + b, 0);
-    return { montant: Math.round(somme / totaux.length), source: "tes dépenses des mois passés" };
+  if (mois.length > 0) {
+    const moyenne = cle => Math.round(mois.reduce((s, x) => s + x[cle], 0) / mois.length);
+    const perso = moyenne("perso"), versements = moyenne("versements");
+    return { montant: perso + versements, perso, versements,
+             source: "tes dépenses perso et tes versements au commun des mois passés" };
   }
-  const prevu = etat.budgets.reduce((s, b) => s + b.montant, 0);
-  return { montant: prevu, source: "tes budgets (pas encore d'historique)" };
+  const perso = etat.budgets.filter(b => b.portee === "perso").reduce((s, b) => s + b.montant, 0);
+  let versements = 0;
+  for (const r of etat.recurrentes) {
+    if (r.type !== "virement") continue;
+    if (porteeDuCompte(r.depuisId) !== "perso" || porteeDuCompte(r.versId) !== "commun") continue;
+    const compte = etat.comptes.find(c => c.id === r.depuisId);
+    if (!compte || compte.archive) continue;
+    versements += Math.round(r.montant / (r.frequence || 1)); // ramené à un mois
+  }
+  return { montant: perso + versements, perso, versements,
+           source: "tes budgets perso et tes virements récurrents vers le commun (pas encore d'historique)" };
 }
 
 export function entreesPour(portee) {

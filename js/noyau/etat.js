@@ -46,25 +46,104 @@ export const etat = {
 
 const CLE = "budget-etat-v1";
 
+// Problème rencontré au chargement (null si tout va bien) :
+//   { raison: "illisible", cleSecours } : données illisibles, copiées sous cette clé avant toute écriture
+//   { raison: "copie-impossible", bloque: true } : copie impossible, on n'écrit plus rien pour ne pas les écraser
+//   { raison: "stockage-inaccessible", bloque: true } : le navigateur refuse l'accès au stockage
+let incident = null;
+
+export function incidentChargement() {
+  return incident;
+}
+
 export function sauvegarder() {
   suivreChangements(false);
-  try {
-    localStorage.setItem(CLE, JSON.stringify(etat));
-  } catch (e) {
-    console.error("Sauvegarde impossible", e);
+  if (!(incident && incident.bloque)) {
+    try {
+      localStorage.setItem(CLE, JSON.stringify(etat));
+    } catch (e) {
+      console.error("Sauvegarde impossible", e);
+    }
   }
   for (const f of ecouteurs) f();
 }
 
-export function charger() {
+// Données enregistrées illisibles : on en garde une copie intacte AVANT toute écriture.
+// Si même la copie échoue, plus aucune sauvegarde locale n'écrasera l'original.
+function mettreDeCote(texte) {
+  const cleSecours = CLE + "-illisible-" + Date.now();
   try {
-    const texte = localStorage.getItem(CLE);
-    if (texte) Object.assign(etat, JSON.parse(texte));
+    localStorage.setItem(cleSecours, texte);
+    incident = { raison: "illisible", cleSecours: cleSecours };
+  } catch (e) {
+    incident = { raison: "copie-impossible", bloque: true };
+  }
+}
+
+// Changement de compte sur cet appareil : garde une copie des données locales (sauf si sansCopie),
+// puis les efface. Plus rien n'est écrit ensuite : l'appli doit être rechargée.
+// Renvoie false si la copie est impossible (rien n'est alors effacé).
+export function effacerDonneesLocales(sansCopie) {
+  let texte = null;
+  try {
+    texte = localStorage.getItem(CLE);
+  } catch (e) {
+    return false;
+  }
+  if (texte && !sansCopie) {
+    try {
+      localStorage.setItem(CLE + "-ancien-compte-" + Date.now(), texte);
+    } catch (e) {
+      return false;
+    }
+  }
+  incident = { raison: "effacement", bloque: true };
+  try {
+    localStorage.removeItem(CLE);
+  } catch (e) {
+    return false;
+  }
+  return true;
+}
+
+function estUnEtat(donnees) {
+  return donnees !== null && typeof donnees === "object" && !Array.isArray(donnees)
+    && LISTES_SUIVIES.every(nom => donnees[nom] === undefined || Array.isArray(donnees[nom]))
+    && (donnees.reglages === undefined || (donnees.reglages !== null && typeof donnees.reglages === "object"));
+}
+
+export function charger() {
+  let texte = null;
+  try {
+    texte = localStorage.getItem(CLE);
+  } catch (e) {
+    console.error("Lecture impossible", e);
+    incident = { raison: "stockage-inaccessible", bloque: true };
+  }
+  if (texte) {
+    let donnees = null;
+    try {
+      donnees = JSON.parse(texte);
+    } catch (e) {
+      console.error("Données enregistrées illisibles", e);
+    }
+    if (estUnEtat(donnees)) Object.assign(etat, donnees);
+    else mettreDeCote(texte);
+  }
+  try {
     const migre = migrerCreeLe();
     const suivi = suivreChangements(true);
     if (migre || suivi) sauvegarder();
   } catch (e) {
-    console.error("Lecture impossible", e);
+    console.error("Préparation des données impossible", e);
+    if (texte && !incident) mettreDeCote(texte);
+    // Point de départ du suivi malgré tout : sans lui, la première sauvegarde daterait
+    // tout à maintenant et renverrait au cloud des versions locales peut-être périmées.
+    try {
+      suivreChangements(true);
+    } catch (e2) {
+      console.error("Suivi des modifications impossible", e2);
+    }
   }
 }
 
@@ -176,11 +255,17 @@ function suivreChangements(initial) {
       const texte = JSON.stringify(x, sansModif);
       const avant = empreintes.get(ref);
       if (avant === undefined) {
-        if (!Number.isInteger(x.modifieLe)) {
-          x.modifieLe = initial ? (Number.isInteger(x.creeLe) ? x.creeLe : 0) : maintenant;
+        if (initial) {
+          if (!Number.isInteger(x.modifieLe)) {
+            x.modifieLe = Number.isInteger(x.creeLe) ? x.creeLe : 0;
+            modifie = true;
+          }
+        } else {
+          // Nouvel enregistrement, ou enregistrement qui réapparaît (ex. « Annuler » après une
+          // suppression) : il reçoit une date neuve. Sinon il garderait son ancienne date, plus
+          // vieille que la suppression déjà envoyée au cloud, et ne serait jamais renvoyé.
+          x.modifieLe = maintenant;
           modifie = true;
-        }
-        if (!initial) {
           etat.suppressions = etat.suppressions.filter(s => !(s.liste === liste && s.cle === cle));
         }
       } else if (avant !== texte) {

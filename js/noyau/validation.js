@@ -49,3 +49,71 @@ export function etatValide(e) {
              : ["revenu", "depense"].includes(r.sens) && ids.has(r.compteId)
                && /^[a-z0-9-]+$/.test(r.categorie)));
 }
+
+// ===== Contrôle d'un enregistrement reçu du cloud =====
+// Chaque document est vérifié seul, avant d'entrer dans l'état local : un document mal formé
+// (montant en texte, date absente…) casserait les calculs, et un identifiant arbitraire finirait
+// dans le HTML. Les liens vers d'autres enregistrements (compteId…) ne sont vérifiés que sur
+// leur forme : le compte peut arriver un peu plus tard (synchro partielle).
+// Volontairement tolérant sur les champs facultatifs ou apparus au fil des versions.
+
+const TYPES_COMPTE = ["courant", "livret", "pea", "assurance-vie", "externe"];
+const FREQUENCES_OK = [1, 2, 3, 6, 12];
+
+const estDate = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+const estMois = m => typeof m === "string" && /^\d{4}-\d{2}$/.test(m);
+const estId = id => typeof id === "string" && id.length <= 64 && /^[a-z][a-z0-9]+$/.test(id);
+const estIdCategorie = id => typeof id === "string" && id.length <= 64 && /^[a-z0-9-]+$/.test(id);
+const estEntier = n => Number.isSafeInteger(n);
+const estMontant = m => Number.isSafeInteger(m) && m > 0;
+const estTexte = (t, max) => typeof t === "string" && t.trim() !== "" && t.length <= max;
+const facultatif = (v, test) => v === undefined || test(v);
+const estBooleen = b => typeof b === "boolean";
+const estNote = n => typeof n === "string" && n.length <= 80;
+const estPortee = p => p === "perso" || p === "commun";
+
+const REGLES = {
+  comptes: x => estId(x.id) && estTexte(x.nom, 200) && TYPES_COMPTE.includes(x.type)
+    && facultatif(x.proprietaire, estPortee) && estEntier(x.soldeDepart)
+    && facultatif(x.verseDepart, estEntier) && facultatif(x.archive, estBooleen)
+    && facultatif(x.horsPrevision, estBooleen),
+  operations: x => estId(x.id) && estDate(x.date) && estMontant(x.montant)
+    && (x.sens === "revenu" || x.sens === "depense") && estId(x.compteId)
+    && estIdCategorie(x.categorie) && facultatif(x.note, estNote)
+    && facultatif(x.pourMoisSuivant, estBooleen),
+  virements: x => estId(x.id) && estDate(x.date) && estMontant(x.montant)
+    && estId(x.depuisId) && estId(x.versId) && x.depuisId !== x.versId
+    && facultatif(x.note, estNote) && facultatif(x.pourMoisSuivant, estBooleen),
+  valorisations: x => estId(x.id) && estDate(x.date) && estEntier(x.valeur) && estId(x.compteId),
+  misesDeCote: x => estId(x.id) && estDate(x.date) && estEntier(x.montant) && x.montant !== 0
+    && estId(x.objectifId),
+  plansEpargne: x => estId(x.id) && estMontant(x.montant) && estId(x.compteId),
+  objectifs: x => estId(x.id) && estTexte(x.nom, 200) && estMontant(x.cible),
+  ajustements: x => estId(x.id) && estDate(x.date) && estEntier(x.montant) && x.montant !== 0
+    && estId(x.compteId),
+  recurrentes: x => estId(x.id) && estMontant(x.montant)
+    && estEntier(x.jour) && x.jour >= 1 && x.jour <= 31 && estMois(x.debut)
+    && Array.isArray(x.traites) && x.traites.every(estMois)
+    && facultatif(x.frequence, f => FREQUENCES_OK.includes(f))
+    && facultatif(x.note, estNote) && facultatif(x.pourMoisSuivant, estBooleen)
+    && (x.type === "virement"
+      ? estId(x.depuisId) && estId(x.versId) && x.depuisId !== x.versId
+      : (x.sens === "revenu" || x.sens === "depense") && estId(x.compteId) && estIdCategorie(x.categorie)),
+  categories: x => estIdCategorie(x.id) && estTexte(x.nom, 200)
+    && (x.sens === "revenu" || x.sens === "depense")
+    && (estPortee(x.portee) || x.portee === "tous")
+    && facultatif(x.icone, i => typeof i === "string" && i.length <= 12),
+  budgets: x => estPortee(x.portee) && estIdCategorie(x.categorie) && estMontant(x.montant),
+  exclusions: x => estMois(x.mois) && estPortee(x.portee) && typeof x.cle === "string"
+    && /^(r:[a-z][a-z0-9]+|b:(perso|commun):[a-z0-9-]+)$/.test(x.cle)
+    && x.id === "x" + x.mois + "_" + x.cle
+};
+
+// true si cet enregistrement de la liste `liste` peut entrer dans l'état local
+export function enregistrementValide(liste, x) {
+  const regle = REGLES[liste];
+  if (!regle || !x || typeof x !== "object" || Array.isArray(x)) return false;
+  if (!facultatif(x.creeLe, estEntier)) return false;
+  if (!facultatif(x.auteur, a => typeof a === "string" && a.length <= 128)) return false;
+  return regle(x);
+}

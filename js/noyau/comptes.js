@@ -1,5 +1,6 @@
 // Règles métier des comptes : soldes, valeur des placements, portée perso/commun.
 
+import { aujourdhui } from "./dates.js";
 import { etat } from "./etat.js";
 
 export const TYPES_PLACEMENT = ["pea", "assurance-vie"];
@@ -8,24 +9,28 @@ export function estPlacement(compte) {
   return TYPES_PLACEMENT.includes(compte.type);
 }
 
-function referencePlacement(compte) {
-  let ref = { moment: compte.creeLe, valeur: compte.soldeDepart };
+// Valeur d'un placement à une date (incluse) : dernière valorisation connue à cette date,
+// plus les virements postérieurs. L'ordre des événements suit la date, puis le moment de saisie
+// (creeLe) pour départager un même jour : une valorisation saisie en retard avec une date ancienne
+// ne remplace donc pas une plus récente, et un virement antidaté n'est jamais compté deux fois.
+export function valeurPlacementAu(compte, date) {
+  let ref = null;
   for (const v of etat.valorisations) {
-    if (v.compteId !== compte.id) continue;
-    if (v.creeLe > ref.moment) ref = { moment: v.creeLe, valeur: v.valeur };
+    if (v.compteId !== compte.id || v.date > date) continue;
+    if (!ref || v.date > ref.date || (v.date === ref.date && v.creeLe > ref.creeLe)) ref = v;
   }
-  return ref;
-}
-
-export function valeurEstimee(compte) {
-  const ref = referencePlacement(compte);
-  let valeur = ref.valeur;
+  let valeur = ref ? ref.valeur : compte.soldeDepart;
   for (const v of etat.virements) {
-    if (v.creeLe <= ref.moment) continue;
+    if (v.date > date) continue;
+    if (ref && (v.date < ref.date || (v.date === ref.date && v.creeLe <= ref.creeLe))) continue;
     if (v.versId === compte.id) valeur += v.montant;
     if (v.depuisId === compte.id) valeur -= v.montant;
   }
   return valeur;
+}
+
+export function valeurEstimee(compte) {
+  return valeurPlacementAu(compte, aujourdhui());
 }
 
 export function netVerse(compte) {
@@ -39,6 +44,7 @@ export function netVerse(compte) {
 
 export function calculerSolde(compteId) {
   const compte = etat.comptes.find(c => c.id === compteId);
+  if (!compte) return 0; // compte pas encore reçu (synchro partielle)
   if (estPlacement(compte)) return valeurEstimee(compte);
   let solde = compte.soldeDepart;
   for (const op of etat.operations) {
@@ -71,8 +77,11 @@ export function ordreType(type) {
   return i === -1 ? 99 : i;
 }
 
+// null si le compte est inconnu (pas encore reçu lors d'une synchro partielle) :
+// les mouvements qui y font référence ne sont alors comptés dans aucune portée.
 export function porteeDuCompte(compteId) {
   const compte = etat.comptes.find(c => c.id === compteId);
+  if (!compte) return null;
   return compte.proprietaire === "commun" ? "commun" : "perso";
 }
 

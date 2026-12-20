@@ -1,19 +1,22 @@
 // Réglages : connexion au compte de synchronisation et état de la synchronisation.
 
+import { effacerDonneesLocales } from "../noyau/etat.js";
 import { echapper } from "../noyau/outils.js";
 import { rafraichirTout } from "../rendu.js";
 import { connecter, deconnecter, demarrerAuth, estConfigure, utilisateur } from "../synchro/auth.js";
-import { arreterCloud, demarrerCloud, relancer } from "../synchro/cloud.js";
+import { arreterCloud, demarrerCloud, oublierCompteDeLAppareil, relancer } from "../synchro/cloud.js";
+import { exporterSauvegarde } from "./sauvegarde.js";
 import { remplirChoixCategories, remplirChoixComptes } from "./selecteurs.js";
 
 let texteCloud = "";
+let codeCloud = "";
 
 const TEXTES_CLOUD = {
   "synchro": "Synchronisation en cours…",
   "hors-ligne": "Hors connexion : tes changements seront envoyés plus tard.",
   "refus": "Accès refusé : vérifie que les règles de sécurité Firestore sont publiées (et que ton compte y figure).",
   "erreur": "Erreur de synchronisation : vérifie que la base Firestore est créée, puis réessaie.",
-  "autre-compte": "Cet appareil contient les données d'un autre compte : synchronisation désactivée.",
+  "autre-compte": "Cet appareil contient les données d'un autre compte : synchronisation désactivée pour ne pas les mélanger.",
   "commun-refuse": "Espace commun non rejoint : les données du commun restent locales sur cet appareil."
 };
 
@@ -33,15 +36,18 @@ export function afficherConnexion() {
   const statut = document.getElementById("statut-synchro");
   const formulaire = document.getElementById("formulaire-connexion");
   const bloc = document.getElementById("bloc-deconnexion");
+  const autreCompte = document.getElementById("bloc-autre-compte");
   const u = utilisateur();
   formulaire.hidden = true;
   bloc.hidden = true;
+  autreCompte.hidden = true;
   if (!estConfigure()) {
     statut.textContent = "Synchronisation non configurée (valeurs Firebase manquantes dans js/synchro/config.js).";
   } else if (u) {
     statut.innerHTML = "Connecté : <b>" + echapper(u.email) + "</b>"
       + (texteCloud ? "<br>" + echapper(texteCloud) : "");
     bloc.hidden = false;
+    autreCompte.hidden = codeCloud !== "autre-compte";
   } else {
     statut.textContent = "Non connecté : l'appli fonctionne en local sur cet appareil.";
     formulaire.hidden = false;
@@ -49,6 +55,7 @@ export function afficherConnexion() {
 }
 
 function surStatutCloud(code) {
+  codeCloud = code;
   if (code === "ok") {
     texteCloud = "Synchronisé à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   } else {
@@ -75,6 +82,7 @@ function surChangementAuth(u) {
   } else {
     arreterCloud();
     texteCloud = "";
+    codeCloud = "";
   }
   afficherConnexion();
 }
@@ -97,12 +105,35 @@ async function seConnecter() {
   }
 }
 
+// L'appareil contient les données d'un autre compte : on les met de côté, on oublie le lien
+// avec cet ancien compte, puis on recharge. Le compte connecté repart alors de son propre cloud.
+function changerDeCompte() {
+  const u = utilisateur();
+  if (!u || codeCloud !== "autre-compte") return;
+  if (!confirm("Effacer de cet appareil les données de l'autre compte et utiliser " + u.email + " ?\n\n"
+      + "Elles restent dans le cloud de l'autre compte, et une copie est gardée sur l'appareil. "
+      + "Les modifications pas encore synchronisées ne seront pas dans le cloud : "
+      + "si tu as un doute, annule et exporte d'abord une sauvegarde.")) return;
+  if (!effacerDonneesLocales(false)) {
+    if (!confirm("Impossible de garder une copie sur l'appareil (espace insuffisant).\n\n"
+        + "Effacer quand même, sans copie ? Annule pour exporter d'abord une sauvegarde.")) return;
+    if (!effacerDonneesLocales(true)) {
+      alert("Effacement impossible : le navigateur refuse l'accès au stockage.");
+      return;
+    }
+  }
+  oublierCompteDeLAppareil();
+  location.reload();
+}
+
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initConnexion() {
   document.getElementById("bouton-connexion").addEventListener("click", seConnecter);
   document.getElementById("connexion-mdp").addEventListener("keydown", (e) => {
     if (e.key === "Enter") seConnecter();
   });
+  document.getElementById("bouton-export-autre-compte").addEventListener("click", exporterSauvegarde);
+  document.getElementById("bouton-changer-compte").addEventListener("click", changerDeCompte);
   document.getElementById("bouton-deconnexion").addEventListener("click", () => {
     deconnecter().catch(() => {});
   });

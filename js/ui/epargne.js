@@ -1,6 +1,6 @@
 // Onglet Livrets : matelas de sécurité, plans d'épargne, objectifs d'achat.
 
-import { comptesActifs, estPlacement, iconeType, totalPar } from "../noyau/comptes.js";
+import { comptesActifs, estPlacement, iconeType, porteeDuCompte, totalPar } from "../noyau/comptes.js";
 import { moisCourant } from "../noyau/dates.js";
 import { totalEnveloppes, totalMisDeCote, virementsVersLeMois } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
@@ -38,30 +38,37 @@ export function afficherBandeauLivrets() {
     </div>
     ${enveloppes > 0 ? `<div class="prev-corps">${ligneMontant("Dont réservé à tes objectifs d'achat", enveloppes)}</div>` : ""}`;
 }
+// Livrets perso uniquement : le matelas et les objectifs d'achat sont privés
+// (un livret commun appartient au foyer, il ne couvre pas mes seuls besoins).
+const estLivretPerso = c => c.type === "livret" && porteeDuCompte(c.id) === "perso";
+
 export function afficherMatelas() {
   const zone = document.getElementById("carte-matelas");
   const mois = etat.reglages.moisMatelas;
   document.getElementById("choix-mois-matelas").value = String(mois);
   const ref = depensesMensuelles();
   if (ref.montant <= 0) {
-    zone.innerHTML = `<div class="mu">Ajoute des budgets ou des dépenses pour calculer ton objectif.</div>`;
+    zone.innerHTML = `<div class="mu">Ajoute des dépenses perso, des budgets perso ou un virement récurrent vers le commun pour calculer ton objectif.</div>`;
     return;
   }
-  const livrets = Math.max(0, totalPar(c => c.type === "livret") - totalEnveloppes());
+  const livrets = Math.max(0, totalPar(estLivretPerso) - totalEnveloppes());
   const cible = ref.montant * mois;
   const ratio = livrets / cible;
   const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
   const couverts = (livrets / ref.montant).toFixed(1).replace(".", ",");
   const atteint = ratio >= 1;
   zone.innerHTML = `
-    <div class="mu">Tes livrets, hors objectifs d'achat, couvrent</div>
+    <div class="mu">Tes livrets perso, hors objectifs d'achat, couvrent</div>
     <div class="moyen">${couverts} mois de dépenses</div>
     <div class="ligne"><span>${centimesVersEuros(livrets)}</span><span>sur ${centimesVersEuros(cible)}</span></div>
     <div class="jauge"><div class="jauge-remplie" data-pct="${pct}" style="width:${pct}%"></div></div>
     ${atteint
       ? `<div class="succes">✓ Objectif atteint</div>`
       : `<div class="mu">Il manque ${centimesVersEuros(cible - livrets)}</div>`}
-    <div class="mu">Basé sur ${echapper(ref.source)} : ${centimesVersEuros(ref.montant)} par mois</div>`;
+    <div class="mu">Basé sur ${echapper(ref.source)} : ${centimesVersEuros(ref.montant)} par mois</div>
+    ${ref.versements > 0
+      ? `<div class="mu">Dont ${centimesVersEuros(ref.perso)} de dépenses perso et ${centimesVersEuros(ref.versements)} versés au commun</div>`
+      : ""}`;
 }
 
 export function afficherObjectifs() {
@@ -97,14 +104,14 @@ export function afficherObjectifs() {
   if (memoire) choix.value = memoire;
 
   const controle = document.getElementById("controle-objectifs");
-  const livrets = totalPar(c => c.type === "livret");
+  const livrets = totalPar(estLivretPerso);
   const enveloppes = totalEnveloppes();
   if (etat.objectifs.length === 0) {
     controle.innerHTML = "";
   } else if (enveloppes > livrets) {
-    controle.innerHTML = `<small class="texte-alerte">Tes objectifs totalisent ${centimesVersEuros(enveloppes)}, mais tes livrets ne contiennent que ${centimesVersEuros(livrets)} : vérifie que l'argent est bien de côté.</small>`;
+    controle.innerHTML = `<small class="texte-alerte">Tes objectifs totalisent ${centimesVersEuros(enveloppes)}, mais tes livrets perso ne contiennent que ${centimesVersEuros(livrets)} : vérifie que l'argent est bien de côté.</small>`;
   } else {
-    controle.innerHTML = `<small class="mu">${centimesVersEuros(enveloppes)} de tes ${centimesVersEuros(livrets)} de livrets sont réservés à tes objectifs.</small>`;
+    controle.innerHTML = `<small class="mu">${centimesVersEuros(enveloppes)} de tes ${centimesVersEuros(livrets)} de livrets perso sont réservés à tes objectifs.</small>`;
   }
 }
 
