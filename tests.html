@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Tests · Mon budget</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; color: #2b2a4a; }
+    h1 { font-size: 22px; }
+    #resume { font-size: 18px; font-weight: 700; padding: 12px 16px; border-radius: 12px; background: #eef; }
+    #resume.ok { background: #dff5e8; color: #0b6b3a; }
+    #resume.ko { background: #fde2e2; color: #9b1c1c; }
+    .test { padding: 6px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+    .test.ko { color: #9b1c1c; font-weight: 600; }
+    .test small { display: block; color: #9b1c1c; font-weight: 400; white-space: pre-wrap; }
+    h2 { font-size: 16px; margin-top: 24px; }
+  </style>
+  <script>
+    // Ces tests modifient l'état en mémoire : rien ne doit jamais être écrit dans le stockage
+    // du navigateur (il est partagé avec l'appli et contient tes vraies données).
+    Storage.prototype.setItem = function () {};
+    Storage.prototype.removeItem = function () {};
+    Storage.prototype.clear = function () {};
+  </script>
+</head>
+<body>
+  <h1>Tests automatiques du calcul</h1>
+  <p>Vérifie les règles de calcul et de synchronisation, sans toucher à tes données.</p>
+  <div id="resume">Tests en cours…</div>
+  <div id="resultats"></div>
+  <script type="module" src="js/tests.js"></script>
+</body>
+</html>
