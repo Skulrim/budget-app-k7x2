@@ -217,6 +217,25 @@ export function migrerCreeLe() {
 
 export const LISTES_SUIVIES = [...LISTES_AVEC_ID, "categories", "budgets", "exclusions"];
 const AGE_MAX_SUPPRESSION = 180 * 24 * 3600 * 1000;
+
+// Heure de référence des dates de modification. « Le plus récent gagne » compare des heures
+// venues de plusieurs appareils : un téléphone mal réglé ferait gagner (ou perdre) ses
+// modifications à tort. La synchro mesure l'écart avec l'heure d'un serveur et le corrige ici.
+let decalageHorloge = 0;
+export function definirDecalageHorloge(ms) {
+  decalageHorloge = Number.isFinite(ms) ? ms : 0;
+}
+export function horloge() {
+  return Date.now() + decalageHorloge;
+}
+
+// Les traces de suppression pas encore envoyées au cloud ne sont jamais oubliées,
+// même au-delà de 180 jours (appareil resté longtemps hors ligne). La synchro indique
+// jusqu'à quelle date tout a été envoyé ; sans synchro, il n'y a rien à attendre.
+let envoyeJusquA = () => Infinity;
+export function definirRepereEnvoi(fonction) {
+  envoyeJusquA = fonction;
+}
 const empreintes = new Map(); // "liste|clé" -> contenu de l'enregistrement (sans modifieLe)
 const espaces = new Map();    // "liste|clé" -> "perso", "commun" ou "mixte"
 
@@ -231,7 +250,7 @@ function sansModif(cle, valeur) {
 // initial = true au chargement : on prend l'état actuel comme point de départ, sans le marquer modifié.
 // Renvoie true si des champs ont été ajoutés ou changés (il faut alors sauvegarder).
 function suivreChangements(initial) {
-  const maintenant = Date.now();
+  const maintenant = horloge();
   let modifie = false;
   if (!Array.isArray(etat.suppressions)) etat.suppressions = [];
   const vus = new Set();
@@ -291,7 +310,8 @@ function suivreChangements(initial) {
     modifie = true;
   }
   const avantNettoyage = etat.suppressions.length;
-  etat.suppressions = etat.suppressions.filter(s => s.le > maintenant - AGE_MAX_SUPPRESSION);
+  const repere = envoyeJusquA();
+  etat.suppressions = etat.suppressions.filter(s => s.le > maintenant - AGE_MAX_SUPPRESSION || s.le >= repere);
   if (etat.suppressions.length !== avantNettoyage) modifie = true;
   return modifie;
 }

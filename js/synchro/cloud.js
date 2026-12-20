@@ -6,7 +6,7 @@
 // Le SDK est chargé à la demande : hors connexion, l'appli reste entièrement utilisable.
 
 import { appliquerAdoption, nombreCommunLocal, planAdoption } from "../noyau/adoption.js";
-import { espaceConnu, referencesParEspace, sauvegarder, surSauvegarde } from "../noyau/etat.js";
+import { definirDecalageHorloge, definirRepereEnvoi, espaceConnu, horloge, referencesParEspace, sauvegarder, surSauvegarde } from "../noyau/etat.js";
 import { documentsAEnvoyer, fusionnerDistant, refDoc } from "../noyau/fusion.js";
 import { BASE_SDK, obtenirApplication } from "./auth.js";
 
@@ -51,6 +51,45 @@ function majMeta(canal, champs) {
   Object.assign(m[canal], champs);
   ecrireMeta(m);
 }
+
+// ===== Heure de référence =====
+// L'écart avec l'heure du serveur (en-tête Date du site) corrige les dates de modification
+// d'un appareil mal réglé. En dessous d'une minute, on ne corrige rien.
+const ECART_TOLERE = 60 * 1000;
+
+function appliquerDecalage(nouveau) {
+  const m = lireMeta();
+  const ancien = m.decalage || 0;
+  if (nouveau === ancien) return;
+  // L'horloge recule : les repères d'envoi reculent d'autant, sinon les prochaines
+  // modifications paraîtraient plus vieilles que le dernier envoi et ne partiraient pas.
+  const delta = nouveau - ancien;
+  if (delta < 0) {
+    for (const canal of ["perso", "commun"]) {
+      if (m[canal].dernierPush) m[canal].dernierPush = Math.max(0, m[canal].dernierPush + delta);
+    }
+  }
+  m.decalage = nouveau;
+  ecrireMeta(m);
+  definirDecalageHorloge(nouveau);
+  if (nouveau !== 0) console.warn("Horloge de l'appareil décalée de " + Math.round(nouveau / 1000) + " s : corrigé pour la synchro");
+}
+
+export async function mesurerHorloge() {
+  try {
+    const avant = Date.now();
+    const reponse = await avecDelai(fetch("./index.html?horloge=" + avant, { method: "HEAD", cache: "no-store" }), 4000);
+    const apres = Date.now();
+    const serveur = Date.parse(reponse.headers.get("Date"));
+    if (!Number.isFinite(serveur) || apres - avant > 5000) return; // réseau trop lent : mesure peu fiable
+    // L'en-tête est à la seconde près (tronqué) : +500 ms en moyenne
+    const ecart = serveur + 500 - (avant + apres) / 2;
+    appliquerDecalage(Math.abs(ecart) < ECART_TOLERE ? 0 : Math.round(ecart));
+  } catch (e) { /* hors ligne : on garde la dernière mesure */ }
+}
+
+// Dès le chargement : la dernière correction connue s'applique, même hors ligne
+definirDecalageHorloge(lireMeta().decalage || 0);
 
 function prenomDepuisEmail(email) {
   const debut = String(email || "").split("@")[0].split(/[._\-+0-9]/)[0];
@@ -127,6 +166,15 @@ export async function demarrerCloud(utilisateur, mesRappels) {
   }
   uidActif = utilisateur.uid;
   prenomActif = prenomDepuisEmail(utilisateur.email);
+  // Traces de suppression : gardées tant qu'elles n'ont pas été envoyées dans tous les canaux actifs
+  definirRepereEnvoi(() => {
+    const m = lireMeta();
+    const envois = [m.perso.dernierPush || 0];
+    if (m.commun.statut) envois.push(m.commun.dernierPush || 0);
+    return Math.min(...envois);
+  });
+  await mesurerHorloge();
+  if (uidActif !== utilisateur.uid) return; // arrêté ou autre compte pendant la mesure
   rappels.statut("synchro");
   try {
     if (!fs) fs = await import(BASE_SDK + "firebase-firestore.js");
@@ -250,7 +298,7 @@ async function pousser(nom) {
   const statutCommun = lireMeta().commun.statut;
   if (nom === "commun" && statutCommun !== "reference" && statutCommun !== "adopte") return;
   c.enCours = true;
-  const t0 = Date.now();
+  const t0 = horloge();
   const docs = documentsAEnvoyer(lireMeta()[nom].dernierPush || 0, nom, { uid: uidActif, prenom: prenomActif })
     .filter(d => !(c.dejaPousse.get(refDoc(d.liste, d.cle)) >= d.modifieLe));
   try {

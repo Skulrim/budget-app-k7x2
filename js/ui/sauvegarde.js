@@ -2,10 +2,10 @@
 
 import { aujourdhui } from "../noyau/dates.js";
 import { espaceDe, idsCommun } from "../noyau/espaces.js";
-import { CLE_ETAT, LISTES_SUIVIES, etat, migrerCreeLe, sauvegarder } from "../noyau/etat.js";
+import { CLE_ETAT, LISTES_SUIVIES, etat, horloge, migrerCreeLe, sauvegarder } from "../noyau/etat.js";
 import { echapper } from "../noyau/outils.js";
 import { nomCategorie } from "../noyau/categories.js";
-import { etatValide } from "../noyau/validation.js";
+import { enregistrementValide, etatValide } from "../noyau/validation.js";
 import { rafraichir } from "../rendu.js";
 import { montrerNotif } from "./notifications.js";
 import { afficherRappels } from "./rappels.js";
@@ -112,13 +112,20 @@ function exporterCsv() {
 // Tout ce qui en vient reçoit la date d'aujourd'hui : elle fait foi face au cloud.
 // Sans avecCommun, le commun actuel (déjà synchronisé) est conservé tel quel.
 function etatRestaure(sauv, avecCommun) {
-  const maintenant = Date.now();
+  const maintenant = horloge();
   const resultat = { ...sauv, suppressions: etat.suppressions || [] };
   const communsSauv = idsCommun(sauv.comptes);
   const communsLocal = idsCommun(etat.comptes);
+  let invalides = 0;
   for (const liste of LISTES_SUIVIES) {
     if (!Array.isArray(sauv[liste])) continue; // ancienne sauvegarde sans cette liste : on garde l'actuelle
     const venantDeSauv = sauv[liste]
+      // Même contrôle que pour les données du cloud : un élément mal formé est écarté (et compté)
+      .filter(x => {
+        const ok = enregistrementValide(liste, x);
+        if (!ok) invalides++;
+        return ok;
+      })
       .filter(x => avecCommun || espaceDe(liste, x, communsSauv) !== "commun")
       .map(x => ({ ...x, modifieLe: maintenant }));
     const gardes = avecCommun ? [] : (etat[liste] || [])
@@ -135,7 +142,7 @@ function etatRestaure(sauv, avecCommun) {
       return ok;
     });
   }
-  return { resultat, ignores };
+  return { resultat, ignores, invalides };
 }
 
 // Remplace les données par une sauvegarde (fichier exporté ou copie de secours locale).
@@ -152,15 +159,17 @@ function restaurerDepuisTexte(texte, avertissement) {
     + "Ça efface ce que ta compagne a saisi depuis cette sauvegarde.\n\n"
     + "Annuler = non : le commun reste tel qu'il est (recommandé).");
   const base = { objectifs: [], misesDeCote: [], badges: [], bilansVus: [], plansEpargne: [], recurrentes: [], budgets: [], valorisations: [], ajustements: [], suppressions: [] };
-  const { resultat, ignores } = etatRestaure({ ...base, ...sauv }, avecCommun);
+  const { resultat, ignores, invalides } = etatRestaure({ ...base, ...sauv }, avecCommun);
   Object.assign(etat, resultat);
   migrerCreeLe();
   sauvegarder();
   remplirChoixComptes();
   remplirChoixCategories();
   rafraichir();
-  return "Sauvegarde importée"
-    + (ignores > 0 ? " (" + ignores + " virement(s) ignoré(s) : compte commun introuvable)" : "");
+  const remarques = [];
+  if (ignores > 0) remarques.push(ignores + " virement(s) ignoré(s) : compte commun introuvable");
+  if (invalides > 0) remarques.push(invalides + " élément(s) mal formé(s) écarté(s)");
+  return "Sauvegarde importée" + (remarques.length ? " (" + remarques.join(" ; ") + ")" : "");
 }
 
 function importerSauvegarde(fichier) {
