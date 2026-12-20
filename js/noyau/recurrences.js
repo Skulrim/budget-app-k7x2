@@ -1,6 +1,7 @@
 // Calcul des opérations et virements récurrents qui attendent une validation.
 
-import { aujourdhui, dateEcheance, ecartMois, moisCourant, moisEntre } from "./dates.js";
+import { ajouterMois, aujourdhui, dateEcheance, ecartMois, moisCourant, moisEntre } from "./dates.js";
+import { porteeDuCompte } from "./comptes.js";
 import { etat } from "./etat.js";
 
 // Fréquences proposées : nombre de mois entre deux échéances
@@ -34,4 +35,40 @@ export function aValider() {
     }
   }
   return liste.sort((x, y) => x.date.localeCompare(y.date));
+}
+
+// Prochaine échéance d'un récurrent, à partir de ce mois-ci (un mois déjà validé ne compte plus)
+export function prochaineEcheance(r, mois) {
+  const f = r.frequence || 1;
+  const ecart = ecartMois(r.debut, mois);
+  if (ecart < 0) return r.debut;
+  let prochaine = ajouterMois(r.debut, Math.ceil(ecart / f) * f);
+  if (prochaine === mois && r.traites.includes(mois)) prochaine = ajouterMois(prochaine, f);
+  return prochaine;
+}
+
+// Dépenses rares (tous les 2 mois ou moins souvent) : ce qu'il faut mettre de côté chaque mois
+// pour ne pas les subir d'un coup. Calculé à partir des récurrents, rien n'est enregistré.
+export function provisions(mois = moisCourant()) {
+  const liste = [];
+  for (const r of etat.recurrentes) {
+    const f = r.frequence || 1;
+    if (r.type === "virement" || r.sens !== "depense" || f < 2) continue;
+    const compte = etat.comptes.find(c => c.id === r.compteId);
+    if (!compte || compte.archive) continue;
+    const prochaine = prochaineEcheance(r, mois);
+    const moisRestants = Math.max(0, ecartMois(mois, prochaine));
+    const mensuel = Math.round(r.montant / f);
+    // Avant le tout premier passage, on ne peut pas avoir « pris de retard » sur plus d'un cycle
+    const ecoules = Math.max(0, Math.min(f, f - moisRestants));
+    liste.push({
+      r: r,
+      portee: porteeDuCompte(r.compteId) || "perso",
+      mensuel: mensuel,
+      prochaine: prochaine,
+      moisRestants: moisRestants,
+      attendu: Math.min(r.montant, mensuel * ecoules)
+    });
+  }
+  return liste.sort((a, b) => a.prochaine.localeCompare(b.prochaine));
 }

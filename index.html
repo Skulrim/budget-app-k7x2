@@ -115,6 +115,8 @@
           </select>
         </div>
         <section id="carte-matelas" class="patrimoine"></section>
+        <h2>Provisions pour dépenses rares</h2>
+        <section id="carte-provisions"></section>
         <h2>Objectifs d'achat</h2>
         <section id="liste-objectifs"></section>
         <p id="controle-objectifs"></p>
@@ -316,8 +318,14 @@
     <summary>Sauvegarde</summary>
     <div class="saisie">
       <button id="bouton-export" type="button">Exporter une sauvegarde</button>
+      <button id="bouton-export-csv" type="button" class="lien-action">Exporter les mouvements (CSV, pour Excel)</button>
       <input id="fichier-import" type="file" accept=".json,application/json">
       <p id="message-sauvegarde"></p>
+    </div>
+    <div id="bloc-copies-secours" hidden>
+      <h3>Copies de secours sur cet appareil</h3>
+      <p class="mu">Gardées automatiquement quand des données illisibles ont été trouvées, ou avant de passer à un autre compte.</p>
+      <section id="liste-copies-secours"></section>
     </div>
   </details>
   <button id="bouton-aide" type="button" class="lien-action">Revoir l'aide de démarrage</button>

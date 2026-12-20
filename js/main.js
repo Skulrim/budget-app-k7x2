@@ -8,7 +8,7 @@ import { afficherCarteBilan, initBilan } from "./ui/bilan.js";
 import { afficherBudgets, initBudgets } from "./ui/budgets.js";
 import { afficherCategories, initCategories } from "./ui/categories.js";
 import { afficherComptes, afficherGestionComptes, afficherPatrimoine, initComptes, majChampVerse } from "./ui/comptes.js";
-import { afficherBandeauLivrets, afficherMatelas, afficherMises, afficherObjectifs, afficherPlans, initEpargne } from "./ui/epargne.js";
+import { afficherBandeauLivrets, afficherMatelas, afficherMises, afficherObjectifs, afficherPlans, afficherProvisions, initEpargne } from "./ui/epargne.js";
 import { afficherAnneaux, afficherCourbeEpargne, afficherHistogrammeMois, initGraphiques } from "./ui/graphiques.js";
 import { afficherPrevision, initPrevision } from "./ui/prevision.js";
 import { afficherMouvements, initMouvements, remplirFiltresMouvements } from "./ui/mouvements.js";
@@ -43,6 +43,7 @@ function rafraichir() {
   afficherGestionComptes();
   afficherAjustements();
   afficherMatelas();
+  afficherProvisions();
   afficherBandeauLivrets();
   afficherObjectifs();
   afficherMises();

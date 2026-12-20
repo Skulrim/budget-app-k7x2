@@ -1,7 +1,9 @@
 // Onglet Livrets : matelas de sécurité, plans d'épargne, objectifs d'achat.
 
 import { comptesActifs, estPlacement, iconeType, porteeDuCompte, totalPar } from "../noyau/comptes.js";
-import { moisCourant } from "../noyau/dates.js";
+import { moisCourant, nomMois } from "../noyau/dates.js";
+import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
+import { FREQUENCES, provisions } from "../noyau/recurrences.js";
 import { totalEnveloppes, totalMisDeCote, virementsVersLeMois } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { depensesMensuelles } from "../noyau/operations.js";
@@ -69,6 +71,34 @@ export function afficherMatelas() {
     ${ref.versements > 0
       ? `<div class="mu">Dont ${centimesVersEuros(ref.perso)} de dépenses perso et ${centimesVersEuros(ref.versements)} versés au commun</div>`
       : ""}`;
+}
+
+// Dépenses trimestrielles, annuelles… : combien mettre de côté chaque mois
+export function afficherProvisions() {
+  const zone = document.getElementById("carte-provisions");
+  const liste = provisions();
+  if (liste.length === 0) {
+    zone.innerHTML = `<div class="mu">Aucune dépense rare. Tes récurrents trimestriels, semestriels ou annuels (assurance, taxe foncière…) apparaîtront ici avec ce qu'il faut mettre de côté chaque mois.</div>`;
+    return;
+  }
+  const total = (portee) => liste.filter(p => p.portee === portee).reduce((s, p) => s + p.mensuel, 0);
+  const totaux = [["perso", "perso"], ["commun", "commun"]]
+    .filter(([p]) => total(p) > 0)
+    .map(([p, t]) => `<strong>${centimesVersEuros(total(p))}</strong> ${t}`).join(" + ");
+  zone.innerHTML = `
+    <div class="mu">À mettre de côté chaque mois : ${totaux}</div>
+    ${liste.map(p => {
+      const nom = p.r.note || nomCategorie(p.r.categorie);
+      const quand = p.moisRestants === 0 ? "ce mois-ci" : nomMois(p.prochaine);
+      return `
+      <div class="op">
+        <div>${iconeCategorie(p.r.categorie)} ${echapper(nom)}${p.portee === "commun" ? " · commun" : ""}
+          <small>${centimesVersEuros(p.r.montant)} ${echapper(FREQUENCES[p.r.frequence] || "")} · prochaine : ${echapper(quand)}</small>
+          <small>Devrait être de côté aujourd'hui : ${centimesVersEuros(p.attendu)}</small>
+        </div>
+        <span>${centimesVersEuros(p.mensuel)}<small>par mois</small></span>
+      </div>`;
+    }).join("")}`;
 }
 
 export function afficherObjectifs() {

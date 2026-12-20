@@ -45,6 +45,7 @@ export const etat = {
 };
 
 const CLE = "budget-etat-v1";
+export const CLE_ETAT = CLE;
 
 // Problème rencontré au chargement (null si tout va bien) :
 //   { raison: "illisible", cleSecours } : données illisibles, copiées sous cette clé avant toute écriture
