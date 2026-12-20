@@ -12,3 +12,6 @@ desktop.ini
 
 # Sauvegardes exportées depuis l'appli (données personnelles)
 budget-sauvegarde-*.json
+
+# Règles Firestore réelles (contiennent les UID du foyer)
+*.local.rules
