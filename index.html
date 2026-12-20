@@ -269,51 +269,7 @@
 
 <details class="repliable" id="bloc-recurrents">
   <summary>Opérations et virements récurrents</summary>
-  <h3 id="titre-recurrence">Nouveau</h3>
-  <div class="saisie">
-    <select id="rec-type">
-      <option value="operation">Dépense ou revenu</option>
-      <option value="virement">Virement</option>
-    </select>
-    <div id="rec-champs-operation" class="champs">
-      <select id="rec-compte"></select>
-      <select id="rec-sens">
-        <option value="depense">Dépense</option>
-        <option value="revenu">Revenu</option>
-      </select>
-      <select id="rec-categorie"></select>
-    </div>
-    <div id="rec-champs-virement" class="champs" hidden>
-      <span class="mu">Depuis</span>
-      <select id="rec-depuis"></select>
-      <span class="mu">Vers</span>
-      <select id="rec-vers"></select>
-    </div>
-    <select id="rec-usage" hidden>
-      <option value="courant">Pour les dépenses de ce mois</option>
-      <option value="suivant">Sert à payer le mois suivant</option>
-    </select>
-    <input id="rec-montant" type="text" inputmode="decimal" placeholder="Montant habituel (ex : 15,99)">
-    <input id="rec-jour" type="number" min="1" max="31" inputmode="numeric" placeholder="Jour du mois (1 à 31)">
-    <select id="rec-frequence">
-      <option value="1">Chaque mois</option>
-      <option value="2">Tous les 2 mois</option>
-      <option value="3">Chaque trimestre</option>
-      <option value="6">Chaque semestre</option>
-      <option value="12">Chaque année</option>
-    </select>
-    <input id="rec-note" type="text" maxlength="80" placeholder="Note (facultative)">
-    <select id="rec-debut">
-      <option value="0">Premier passage : ce mois-ci</option>
-      <option value="1">Premier passage : le mois prochain</option>
-      <option value="2">Premier passage : dans 2 mois</option>
-      <option value="3">Premier passage : dans 3 mois</option>
-      <option value="6">Premier passage : dans 6 mois</option>
-    </select>
-    <button id="bouton-recurrence" type="button">Enregistrer</button>
-    <button id="annuler-recurrence" type="button" class="lien-action" hidden>Annuler la modification</button>
-    <p id="message-recurrence"></p>
-  </div>
+  <button id="nouvelle-recurrence" type="button" class="lien-action">➕ Nouveau récurrent</button>
   <h3>Mes opérations et virements récurrents</h3>
   <section id="liste-recurrentes"></section>
 </details>
@@ -408,19 +364,81 @@
 <button id="annuler-edition" type="button" class="lien" hidden>Annuler la modification</button>
 
     <div id="formulaire-virement" class="saisie" hidden>
+      <input id="virement-montant" class="gros-montant" type="text" inputmode="decimal" placeholder="0,00 €" autocomplete="off">
       <span class="mu">Depuis</span>
-      <select id="virement-depuis"></select>
+      <div id="puces-depuis" class="puces comptes"></div>
+      <select id="virement-depuis" hidden></select>
       <span class="mu">Vers</span>
-      <select id="virement-vers"></select>
-      <span class="mu">Date</span>
-<input id="date-virement" type="date">
-      <input id="virement-montant" type="text" inputmode="decimal" placeholder="Montant (ex : 200)">
+      <div id="puces-vers" class="puces comptes"></div>
+      <select id="virement-vers" hidden></select>
+      <div id="puces-date-virement" class="segments"></div>
+      <input id="date-virement" type="date" hidden>
       <input id="note-virement" type="text" maxlength="80" placeholder="Note (facultative)">
       <button id="bouton-virement" type="button">Virer</button>
       <p id="message-virement"></p>
     </div>
 
     <button id="fermer-saisie" type="button" class="lien">Fermer</button>
+  </div>
+</div>
+
+<div id="panneau-recurrence" class="panneau" hidden>
+  <div class="panneau-contenu">
+    <h2 id="titre-recurrence">Nouveau récurrent</h2>
+    <div class="saisie">
+      <div id="puces-rec-type" class="segments"></div>
+      <select id="rec-type" hidden>
+        <option value="operation">Dépense ou revenu</option>
+        <option value="virement">Virement</option>
+      </select>
+      <select id="rec-sens" hidden>
+        <option value="depense">Dépense</option>
+        <option value="revenu">Revenu</option>
+      </select>
+      <input id="rec-montant" class="gros-montant" type="text" inputmode="decimal" placeholder="0,00 €" autocomplete="off">
+      <div id="rec-champs-operation" class="champs">
+        <div id="puces-rec-categorie" class="puces"></div>
+        <select id="rec-categorie" hidden></select>
+        <select id="rec-compte"></select>
+      </div>
+      <div id="rec-champs-virement" class="champs" hidden>
+        <span class="mu">Depuis</span>
+        <div id="puces-rec-depuis" class="puces comptes"></div>
+        <select id="rec-depuis" hidden></select>
+        <span class="mu">Vers</span>
+        <div id="puces-rec-vers" class="puces comptes"></div>
+        <select id="rec-vers" hidden></select>
+      </div>
+      <select id="rec-usage" hidden>
+        <option value="courant">Pour les dépenses de ce mois</option>
+        <option value="suivant">Sert à payer le mois suivant</option>
+      </select>
+      <div class="deux-colonnes">
+        <label><span class="mu">Jour du mois</span>
+          <input id="rec-jour" type="number" min="1" max="31" inputmode="numeric" placeholder="1 à 31">
+        </label>
+        <label><span class="mu">Rythme</span>
+          <select id="rec-frequence">
+            <option value="1">Chaque mois</option>
+            <option value="2">Tous les 2 mois</option>
+            <option value="3">Chaque trimestre</option>
+            <option value="6">Chaque semestre</option>
+            <option value="12">Chaque année</option>
+          </select>
+        </label>
+      </div>
+      <input id="rec-note" type="text" maxlength="80" placeholder="Note (facultative)">
+      <select id="rec-debut">
+        <option value="0">Premier passage : ce mois-ci</option>
+        <option value="1">Premier passage : le mois prochain</option>
+        <option value="2">Premier passage : dans 2 mois</option>
+        <option value="3">Premier passage : dans 3 mois</option>
+        <option value="6">Premier passage : dans 6 mois</option>
+      </select>
+      <button id="bouton-recurrence" type="button">Enregistrer</button>
+      <p id="message-recurrence"></p>
+    </div>
+    <button id="annuler-recurrence" type="button" class="lien">Fermer</button>
   </div>
 </div>
 

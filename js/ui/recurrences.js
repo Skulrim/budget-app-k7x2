@@ -1,4 +1,4 @@
-// Récurrences : carte « À valider », formulaire, liste.
+// Récurrences : carte « À valider », fenêtre de création / modification, liste.
 
 import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
 import { dateEcheance, moisCourant, moisDecale, nomMois } from "../noyau/dates.js";
@@ -6,8 +6,9 @@ import { etat, sauvegarder } from "../noyau/etat.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
 import { FREQUENCES, aValider } from "../noyau/recurrences.js";
 import { rafraichir } from "../rendu.js";
-import { supprimerAvecAnnulation } from "./notifications.js";
+import { montrerNotif, supprimerAvecAnnulation } from "./notifications.js";
 import { afficherFormulaire, edition, preparerSaisie } from "./saisie.js";
+import { dessinerRecurrence } from "./puces.js";
 import { remplirChoixCategories, remplirChoixCategoriesRec } from "./selecteurs.js";
 
 export function afficherAValider() {
@@ -106,12 +107,35 @@ function viderFormulaireRecurrence() {
 // Repasse le formulaire en mode « Nouveau »
 function quitterEdition() {
   enEdition = null;
-  $("titre-recurrence").textContent = "Nouveau";
+  $("titre-recurrence").textContent = "Nouveau récurrent";
   $("bouton-recurrence").textContent = "Enregistrer";
-  $("annuler-recurrence").hidden = true;
   const garder = $("rec-debut").querySelector('option[value="garder"]');
   if (garder) garder.remove();
   $("rec-debut").value = "0";
+}
+
+function fermerFenetre() {
+  $("panneau-recurrence").hidden = true;
+  quitterEdition();
+  viderFormulaireRecurrence();
+  $("message-recurrence").textContent = "";
+}
+
+// Nouvelle récurrence : fenêtre vide, sur « Dépense »
+function ouvrirNouvelleRecurrence() {
+  quitterEdition();
+  viderFormulaireRecurrence();
+  $("rec-type").value = "operation";
+  if ($("rec-sens").value !== "depense") {
+    $("rec-sens").value = "depense";
+    remplirChoixCategoriesRec();
+  }
+  $("rec-usage").value = "courant";
+  $("rec-frequence").value = "1";
+  majChampsRecurrence();
+  $("message-recurrence").textContent = "";
+  $("panneau-recurrence").hidden = false;
+  dessinerRecurrence();
 }
 
 // Remplit le formulaire avec un récurrent existant. Renvoie un message d'erreur, ou "" si tout va bien.
@@ -151,9 +175,9 @@ function ouvrirEditionRecurrence(r) {
   enEdition = r.id;
   $("titre-recurrence").textContent = "Modifier le récurrent";
   $("bouton-recurrence").textContent = "Enregistrer la modification";
-  $("annuler-recurrence").hidden = false;
   $("message-recurrence").textContent = "";
-  $("titre-recurrence").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("panneau-recurrence").hidden = false;
+  dessinerRecurrence();
   return "";
 }
 
@@ -206,8 +230,8 @@ function enregistrerRecurrence() {
   if (enEdition) {
     const i = etat.recurrentes.findIndex(x => x.id === enEdition);
     if (i === -1) {
-      message.textContent = "Ce récurrent n'existe plus (supprimé entre-temps)";
-      quitterEdition();
+      fermerFenetre();
+      montrerNotif("Ce récurrent n'existe plus (supprimé entre-temps)");
       return;
     }
     const ancien = etat.recurrentes[i];
@@ -227,9 +251,8 @@ function enregistrerRecurrence() {
       montant: montant, jour: jour, frequence: frequence, note: note,
       debut: debut, traites: ancien.traites || []
     };
-    quitterEdition();
-    viderFormulaireRecurrence();
-    message.textContent = "Récurrent modifié" + remarque;
+    fermerFenetre();
+    montrerNotif("Récurrent modifié" + remarque);
     sauvegarder();
     rafraichir();
     return;
@@ -241,8 +264,8 @@ function enregistrerRecurrence() {
     debut: moisDecale(Number(choixDebut)),
     traites: []
   });
-  message.textContent = "Ajouté";
-  viderFormulaireRecurrence();
+  fermerFenetre();
+  montrerNotif("Récurrent ajouté");
   sauvegarder();
   rafraichir();
 }
@@ -319,24 +342,22 @@ export function initRecurrences() {
       const r = etat.recurrentes.find(x => x.id === aModifier);
       if (!r) return;
       const erreur = ouvrirEditionRecurrence(r);
-      if (erreur) $("message-recurrence").textContent = erreur;
+      if (erreur) montrerNotif(erreur);
       return;
     }
     const id = e.target.dataset.recSupp;
     if (!id) return;
-    if (id === enEdition) {
-      quitterEdition();
-      viderFormulaireRecurrence();
-    }
+    if (id === enEdition) fermerFenetre();
     supprimerAvecAnnulation("Opération récurrente supprimée", () => {
       etat.recurrentes = etat.recurrentes.filter(r => r.id !== id);
     });
   });
   document.getElementById("bouton-recurrence").addEventListener("click", enregistrerRecurrence);
-  document.getElementById("annuler-recurrence").addEventListener("click", () => {
-    quitterEdition();
-    viderFormulaireRecurrence();
-    $("message-recurrence").textContent = "";
+  document.getElementById("annuler-recurrence").addEventListener("click", fermerFenetre);
+  document.getElementById("nouvelle-recurrence").addEventListener("click", ouvrirNouvelleRecurrence);
+  // Clic sur le fond sombre : on ferme, comme la fenêtre « + »
+  document.getElementById("panneau-recurrence").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) fermerFenetre();
   });
   document.getElementById("rec-type").addEventListener("change", majChampsRecurrence);
   document.getElementById("rec-sens").addEventListener("change", majChampsRecurrence);

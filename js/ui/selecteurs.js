@@ -89,6 +89,8 @@ export function remplirChoixCategoriesRec() {
         .map(c => `<option value="${echapper(c.id)}">${echapper(c.nom)}</option>`).join("") + OPTION_NOUVELLE
     : "";
   if (memoire) choix.value = memoire;
+  // Catégorie précédente absente de la nouvelle liste (ex. passage Dépense → Revenu) : on prend la première
+  if (choix.selectedIndex === -1 && choix.options.length > 1) choix.selectedIndex = 0;
 }
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
