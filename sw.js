@@ -1,4 +1,4 @@
-const VERSION = "budget-v27";
+const VERSION = "budget-v28";
 const FICHIERS = [
   "./", "./index.html", "./style.css", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",

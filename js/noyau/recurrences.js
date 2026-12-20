@@ -67,7 +67,7 @@ export function provisions(mois = moisCourant()) {
       mensuel: mensuel,
       prochaine: prochaine,
       moisRestants: moisRestants,
-      attendu: Math.min(r.montant, mensuel * ecoules)
+      attendu: Math.round(r.montant * ecoules / f) // calculé sur le montant : pas d'erreur d'arrondi
     });
   }
   return liste.sort((a, b) => a.prochaine.localeCompare(b.prochaine));

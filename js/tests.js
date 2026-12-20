@@ -137,6 +137,12 @@ test("Provision : montant mensuel et part déjà due", () => {
   const [p] = provisions();
   egal([p.mensuel, p.moisRestants, p.attendu], [10000, 2, 10000]);
 });
+test("Provision : pas d'erreur d'arrondi le mois de l'échéance", () => {
+  repartir();
+  etat.recurrentes = [rec({ montant: 1000, debut: moisCourant() })];
+  const [p] = provisions();
+  egal([p.mensuel, p.attendu], [333, 1000]);
+});
 test("Provision : mensuels, revenus et virements ignorés", () => {
   repartir();
   etat.recurrentes = [rec({ frequence: 1 }), rec({ id: "r2", sens: "revenu" }), { ...rec({ id: "r3" }), type: "virement", depuisId: "cperso", versId: "clivret" }];
