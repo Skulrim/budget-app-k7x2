@@ -1,7 +1,8 @@
 // Écran des budgets : jauges, prévision de fin de mois par budget, création et retrait.
 
-import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
+import { etiquetteCategorie } from "../noyau/categories.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
+import { icone } from "../noyau/icones.js";
 import { SEUIL_ALERTE, depenseDuMois } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, eurosVersCentimes } from "../noyau/outils.js";
 import { JOUR_MIN_PREVISION, previsionBudget } from "../noyau/previsionBudgets.js";
@@ -13,14 +14,14 @@ import { supprimerAvecAnnulation } from "./notifications.js";
 function textePrevision(b) {
   const { prevision, mode } = previsionBudget(b);
   if (prevision === null) {
-    return `<small class="variation">Prévision de fin de mois dès le ${JOUR_MIN_PREVISION} du mois</small>`;
+    return `<small class="variation">Prévision à partir du ${JOUR_MIN_PREVISION}</small>`;
   }
   if (prevision === 0) return "";
-  const precision = mode === "recurrent" ? "récurrents inclus" : "au rythme actuel";
+  const debut = mode === "recurrent" ? "Fin de mois, récurrents inclus : " : "À ce rythme, fin de mois : ";
   if (prevision > b.montant) {
-    return `<small class="variation hausse">Fin de mois (${precision}) : ${centimesVersEuros(prevision)}, dépassement prévu de ${centimesVersEuros(prevision - b.montant)}</small>`;
+    return `<small class="variation hausse">${debut}${centimesVersEuros(prevision)}, soit un dépassement de ${centimesVersEuros(prevision - b.montant)}</small>`;
   }
-  return `<small class="variation">Fin de mois (${precision}) : ${centimesVersEuros(prevision)}, dans le plafond</small>`;
+  return `<small class="variation">${debut}${centimesVersEuros(prevision)}</small>`;
 }
 
 export function afficherBudgets() {
@@ -38,7 +39,7 @@ export function afficherBudgets() {
         texte = "Plafond dépassé de " + centimesVersEuros(depense - b.montant);
       } else if (depense === b.montant) {
         classeTexte = "succes";
-        texte = "✓ Plafond atteint, bien respecté";
+        texte = "Plafond atteint, sans le dépasser";
       } else if (ratio >= SEUIL_ALERTE) {
         classeJauge = "proche"; classeTexte = "variation";
         texte = "Presque au plafond";
@@ -46,10 +47,10 @@ export function afficherBudgets() {
       zone.innerHTML += `
                 <div class="budget cliquable" data-detail="${b.portee}:${echapper(b.categorie)}">
           <div class="budget-ligne">
-            <span>${iconeCategorie(b.categorie)} ${nomCategorie(b.categorie)}</span>
-            <span>${centimesVersEuros(depense)} / ${centimesVersEuros(b.montant)}
+            ${etiquetteCategorie(b.categorie)}
+            <span>${centimesVersEuros(depense)} <span class="mu-droite">sur ${centimesVersEuros(b.montant)}</span>
               <button class="supprimer" data-portee="${b.portee}" data-cat="${echapper(b.categorie)}"
-                aria-label="Retirer ce budget">✕</button></span>
+                aria-label="Retirer ce budget">${icone("croix")}</button></span>
           </div>
           <div class="jauge">
             <div class="jauge-remplie ${classeJauge}" data-pct="${pct}" style="width:${pct}%"></div>
@@ -61,7 +62,7 @@ export function afficherBudgets() {
     if (zone.innerHTML === "") {
       zone.innerHTML = `<div class="mu">Aucun budget. Un budget fixe un plafond par mois pour une catégorie.</div>`;
     }
-    zone.innerHTML += `<button type="button" class="lien-action" data-creer="budget:${portee}">+ Ajouter un budget</button>`;
+    zone.innerHTML += `<button type="button" class="lien-action" data-creer="budget:${portee}">Ajouter un budget</button>`;
     }
   }
 

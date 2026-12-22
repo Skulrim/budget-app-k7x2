@@ -1,8 +1,9 @@
 // Affichage des séries et des badges, déblocage de nouveaux badges.
 
 import { BADGES, serieSaisie, serieSansDepassement } from "../noyau/badges.js";
-import { aujourdhui } from "../noyau/dates.js";
+import { aujourdhui, dateLisible } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
+import { icone } from "../noyau/icones.js";
 import { montrerNotif } from "./notifications.js";
 
 export function verifierBadges() {
@@ -24,9 +25,9 @@ export function afficherSeries() {
   const saisie = serieSaisie();
   const sans = etat.budgets.length > 0 ? serieSansDepassement() : null;
   document.getElementById("carte-series").innerHTML = `
-    <div class="ligne"><span>🔥 Saisie régulière</span>
+    <div class="ligne"><span>Saisie régulière</span>
       <strong>${saisie} semaine${saisie > 1 ? "s" : ""}</strong></div>
-    <div class="ligne"><span>🛡️ Sans dépasser un plafond</span>
+    <div class="ligne"><span>Sans dépasser un plafond</span>
       <strong>${sans === null ? "—" : sans + " jour" + (sans > 1 ? "s" : "")}</strong></div>`;
 }
 
@@ -37,9 +38,8 @@ export function afficherBadges() {
     const obtenu = etat.badges.find(x => x.id === b.id);
     zone.innerHTML += `
       <div class="badge ${obtenu ? "" : "verrouille"}">
-        <b>${obtenu ? "🏅" : "🔒"} ${b.nom}</b>
-        <span>${b.desc}</span>
-        ${obtenu ? `<small>Obtenu le ${obtenu.date}</small>` : ""}
+        ${icone(obtenu ? "medaille" : "cadenas")}
+        <div><b>${b.nom}</b>${b.desc}${obtenu ? `<small>Obtenu le ${dateLisible(obtenu.date)}</small>` : ""}</div>
       </div>`;
   }
 }

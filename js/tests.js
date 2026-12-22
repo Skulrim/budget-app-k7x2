@@ -2,11 +2,15 @@
 // Ils travaillent sur l'état en mémoire ; tests.html bloque toute écriture dans le stockage.
 
 import { calculerSolde, porteeDuCompte, valeurPlacementAu } from "./noyau/comptes.js";
-import { ajouterMois, ecartMois, moisCourant, moisDecale } from "./noyau/dates.js";
+import { ajouterMois, ecartMois, jourLisible, moisCourant, moisDecale } from "./noyau/dates.js";
 import { cleDe, etat, sauvegarder } from "./noyau/etat.js";
 import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
+import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones.js";
 import { depensesMensuelles } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
+import { comparerSolde, montantsDuTexte, mouvementsDuCompte, pointer, rapprocher } from "./noyau/pointage.js";
+import { calculerPrevision } from "./noyau/prevision.js";
+import { projeter } from "./noyau/projection.js";
 import { prochaineEcheance, provisions } from "./noyau/recurrences.js";
 import { enregistrementValide } from "./noyau/validation.js";
 
@@ -40,6 +44,7 @@ const LISTES = ["comptes", "operations", "virements", "valorisations", "recurren
   "objectifs", "misesDeCote", "plansEpargne", "ajustements", "suppressions", "exclusions"];
 function repartir() {
   for (const l of LISTES) etat[l] = [];
+  etat.pointages = {};
   etat.comptes = [
     { id: "cperso", nom: "Courant", type: "courant", proprietaire: "perso", soldeDepart: 100000, verseDepart: 0, creeLe: 1, modifieLe: 1 },
     { id: "ccommun", nom: "Commun", type: "courant", proprietaire: "commun", soldeDepart: 50000, verseDepart: 0, creeLe: 1, modifieLe: 1 },
@@ -70,6 +75,21 @@ test("Recherche par montant", () => {
   egal(trouves("25.90 €"), [2590]);
   egal(trouves("1 200,5"), [120050]);
   egal(trouves("courses"), []);
+});
+test("Titre d'un jour dans une liste", () => {
+  egal(jourLisible("2026-12-22", "2026-12-22"), "Aujourd'hui");
+  egal(jourLisible("2026-12-31", "2027-01-01"), "Hier");
+  egal(jourLisible("2026-12-18", "2026-12-22"), "Vendredi 18 décembre");
+  egal(jourLisible("2025-12-18", "2026-12-22"), "Jeudi 18 décembre 2025");
+});
+test("Icônes : emojis connus traduits, inconnus gardés et échappés", () => {
+  for (const i of ICONES_CATEGORIE) egal(nomIcone(i.emoji), i.nom);
+  egal(nomIcone("🛡️"), "bouclier", "avec sélecteur de variante");
+  egal(nomIcone("🦄"), null);
+  vrai(iconeEmoji("🏠").includes("🏠"), "emoji choisi : gardé en couleur");
+  vrai(iconeEmoji(enDessin("🏠")).startsWith("<svg"), "dessin choisi : icône au trait");
+  for (const i of ICONES_CATEGORIE) vrai(enDessin(i.emoji).length <= 12);
+  vrai(iconeEmoji("<b>").includes("&lt;b&gt;"), "texte échappé");
 });
 test("Calcul de mois", () => {
   egal(ajouterMois("2026-11", 3), "2027-02");
@@ -272,6 +292,70 @@ test("Déplacement reçu d'un autre de mes appareils : pas de nouvelle demande d
 });
 test("Clé d'un budget = portée:catégorie", () => {
   egal(cleDe("budgets", { portee: "perso", categorie: "loisirs" }), "perso:loisirs");
+});
+
+section("Vérification avec la banque");
+test("Montants reconnus dans un texte copié", () => {
+  const m = t => montantsDuTexte(t).map(x => x.signe * x.montant || x.montant);
+  egal(m("12,50"), [1250]);
+  egal(m("25"), [2500]);
+  egal(m("18/12/2026 CARREFOUR\n-45,90 €\nSALAIRE +2 150,00 €\nCB 1.234,56"), [-4590, 215000, 123456]);
+  egal(m("Le 18.12.2026 PEAGE 7.80 € et 5 €"), [780, 500]);
+  egal(m("rien ici, 2026"), []);
+});
+test("Rapprochement : coche, déjà vu, absent, sans réutiliser un mouvement", () => {
+  repartir();
+  etat.operations = [op("o1", "cperso", "depense", 500, "2026-12-10"), op("o2", "cperso", "depense", 4590, "2026-12-12"),
+    op("o3", "cperso", "depense", 999, "2026-01-01")];
+  const r = rapprocher("cperso", montantsDuTexte("-5,00\n-5,00\n-45,90\n-9,99"), "2026-12-20");
+  egal([r.trouves.length, r.absents.map(x => x.montant)], [2, [500, 999]]);
+  egal(rapprocher("cperso", montantsDuTexte("5,00"), "2026-12-20").dejaVus.length, 1);
+  egal(rapprocher("cperso", montantsDuTexte("+45,90 €"), "2026-12-20").absents.length, 1, "sens différent");
+});
+test("Comparaison du solde, mouvement en attente, montant modifié", () => {
+  repartir();
+  etat.operations = [op("o1", "cperso", "depense", 500, "2026-12-10"), op("o2", "cperso", "depense", 700, "2026-12-12")];
+  etat.virements = [vir("v1", "cperso", "ccommun", 1000, "2026-12-11")];
+  egal(comparerSolde("cperso", 97800).ecart, 0);
+  egal(comparerSolde("cperso", 98500).suspect.donnee.id, "o2");
+  for (const m of mouvementsDuCompte("cperso")) if (m.donnee.id !== "o2") pointer(m, true);
+  egal(comparerSolde("cperso", 98500).ecartSansAttente, 0);
+  egal(mouvementsDuCompte("ccommun")[0].pointe, false, "chaque côté du virement se vérifie à part");
+  etat.operations[0].montant = 600;
+  egal(mouvementsDuCompte("cperso").find(m => m.donnee.id === "o1").pointe, false);
+});
+
+section("Prochains mois");
+const recu = (id, champs) => ({ id, creeLe: 1, modifieLe: 1, compteId: "cperso", sens: "depense", categorie: "autre",
+  montant: 1000, jour: 5, frequence: 1, debut: "2026-12", traites: [], note: "", pourMoisSuivant: false, ...champs });
+test("Récurrents, fréquence et budget sans double compte", () => {
+  repartir();
+  etat.recurrentes = [recu("r1", { traites: ["2026-12"] }), recu("r2", { montant: 6000, frequence: 3, traites: ["2026-12"] }),
+    recu("r3", { sens: "revenu", categorie: "salaire", montant: 50000, traites: ["2026-12"] })];
+  etat.budgets = [{ portee: "perso", categorie: "autre", montant: 4000, modifieLe: 1 }];
+  const p = projeter("perso", 3, [], "2026-12-20");
+  egal(p[0].reste, calculerPrevision("perso", "2026-12-20").prevu);
+  egal(p[0].reste, 96000);
+  egal(p.map(m => m.mois), ["2026-12", "2027-01", "2027-02", "2027-03"]);
+  egal([p[1].entrees, p[1].sorties, p[1].reste], [50000, 4000, 142000]);
+  egal(p[3].sorties, 7000, "trimestriel, plus gros que le budget");
+});
+test("Salaire « pour le mois suivant » compté une seule fois", () => {
+  repartir();
+  etat.recurrentes = [recu("r1", { sens: "revenu", montant: 50000, jour: 28, pourMoisSuivant: true })];
+  const avant = projeter("perso", 2, [], "2026-12-20");
+  egal(avant.map(m => m.reste), [100000, 150000, 200000]);
+  etat.recurrentes[0].traites = ["2026-12"];
+  etat.operations = [{ ...op("o1", "cperso", "revenu", 50000, "2026-12-28"), pourMoisSuivant: true }];
+  egal(projeter("perso", 2, [], "2026-12-29").map(m => m.reste), [100000, 150000, 200000]);
+});
+test("Virement vers le commun et hypothèses", () => {
+  repartir();
+  etat.recurrentes = [recu("r1", { type: "virement", depuisId: "cperso", versId: "ccommun", montant: 2000, debut: "2027-01" })];
+  const h = [{ nom: "Sport", sens: "depense", montant: 3000, frequence: 1, debut: "2027-02" },
+    { nom: "Vélo", sens: "depense", montant: 10000, frequence: 0, debut: "2027-01" }];
+  egal(projeter("perso", 2, h, "2026-12-20").map(m => m.reste), [100000, 88000, 83000]);
+  egal(projeter("commun", 2, [], "2026-12-20").map(m => m.reste), [50000, 52000, 54000]);
 });
 
 // ===== Affichage =====

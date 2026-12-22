@@ -9,7 +9,7 @@ import { afficherBudgets, initBudgets } from "./ui/budgets.js";
 import { afficherCategories, initCategories } from "./ui/categories.js";
 import { afficherComptes, afficherGestionComptes, afficherPatrimoine, initComptes, majChampVerse } from "./ui/comptes.js";
 import { afficherBandeauLivrets, afficherMatelas, afficherMises, afficherObjectifs, afficherPlans, afficherProvisions, initEpargne } from "./ui/epargne.js";
-import { afficherAnneaux, afficherCourbeEpargne, afficherHistogrammeMois, initGraphiques } from "./ui/graphiques.js";
+import { afficherRepartition, afficherCourbeEpargne, afficherHistogrammeMois, initGraphiques } from "./ui/graphiques.js";
 import { afficherPrevision, initPrevision } from "./ui/prevision.js";
 import { afficherMouvements, initMouvements, remplirFiltresMouvements } from "./ui/mouvements.js";
 import { afficherVue, initNavigation } from "./ui/navigation.js";
@@ -29,6 +29,9 @@ import { initAide, ouvrirAideSiNouveau } from "./ui/aide.js";
 import { afficherBadgeAccueil, initAccueil } from "./ui/accueil.js";
 import { animerMontants } from "./ui/animations.js";
 import { initPuces } from "./ui/puces.js";
+import { afficherVerification, initVerification } from "./ui/verification.js";
+import { afficherProchainsMois, initProchainsMois } from "./ui/prochainsMois.js";
+import { initChoixIcone } from "./ui/choixIcone.js";
 
 // Les écrans à redessiner à chaque changement, dans l'ordre d'origine
 function rafraichir() {
@@ -59,9 +62,11 @@ function rafraichir() {
   afficherAValider();
   afficherRecurrentes();
   remplirChoixCategoriesRec();
-  afficherAnneaux();
+  afficherRepartition();
   afficherCourbeEpargne();
   afficherHistogrammeMois();
+  afficherVerification();
+  afficherProchainsMois();
   afficherBadgeAccueil();
   animerMontants();
 }
@@ -71,7 +76,7 @@ const TEXTES_INCIDENT = {
   "illisible": "Les données enregistrées sur cet appareil étaient illisibles.\n\n"
     + "Une copie intacte a été mise de côté dans le navigateur, sans être modifiée.\n\n"
     + "L'appli repart de zéro : si tu es connecté, tes données reviennent du cloud. "
-    + "Sinon, importe ta dernière sauvegarde (⚙ Réglages).",
+    + "Sinon, importe ta dernière sauvegarde (Réglages).",
   "copie-impossible": "Les données enregistrées sur cet appareil sont illisibles, et l'espace manque pour en garder une copie.\n\n"
     + "Pour ne pas les écraser, plus rien n'est enregistré sur cet appareil. "
     + "Libère de l'espace (ou importe ta dernière sauvegarde), puis recharge.",
@@ -100,6 +105,7 @@ charger();
 signalerIncident(); // juste après le chargement : même si la suite du démarrage échouait
 
 initNavigation();
+initChoixIcone();
 initAjustements();
 initTheme();
 initSelecteurs();
@@ -122,6 +128,8 @@ initMouvements();
 initRecurrences();
 initGraphiques();
 initPrevision();
+initVerification();
+initProchainsMois();
 initAide();
 initAccueil();
 

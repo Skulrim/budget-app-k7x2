@@ -1,9 +1,11 @@
 // Réglages des catégories : ajout, recherche, modification (nom, icône), suppression.
 
-import { creerIdCategorie, iconeCategorie, trouverCategorieSimilaire } from "../noyau/categories.js";
+import { creerIdCategorie, emojiCategorie, trouverCategorieSimilaire } from "../noyau/categories.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
+import { icone, iconeEmoji } from "../noyau/icones.js";
 import { echapper, normaliser } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
+import { htmlGrille, lireIcone, poserIcone } from "./choixIcone.js";
 import { surSortieReglages } from "./navigation.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
 import { remplirChoixBudget, remplirChoixCategories } from "./selecteurs.js";
@@ -41,11 +43,11 @@ function creerCategorie() {
     message.textContent = "« " + exacte.nom + " » existe déjà.";
     return;
   }
-  const icone = document.getElementById("categorie-icone").value.trim().slice(0, 12);
+  const emoji = lireIcone("categorie-icone");
   const nouvelle = { id: creerIdCategorie(nom), nom: nom, sens: sens, portee: portee };
-  if (icone) nouvelle.icone = icone;
+  if (emoji) nouvelle.icone = emoji;
   etat.categories.push(nouvelle);
-  document.getElementById("categorie-icone").value = "";
+  poserIcone("categorie-icone", "");
   message.textContent = "Catégorie ajoutée";
   document.getElementById("categorie-nom").value = "";
   sauvegarder();
@@ -74,7 +76,7 @@ export function afficherCategories() {
           <div>
             <div class="saisie">
               <input id="edit-cat-nom" type="text" maxlength="40" value="${echapper(c.nom)}" placeholder="Nom">
-              <input id="edit-cat-icone" type="text" maxlength="12" value="${iconeCategorie(c.id)}" placeholder="Icône (un emoji)">
+              ${htmlGrille("edit-cat-icone", emojiCategorie(c.id))}
             </div>
             <div class="actions-rec">
               <button type="button" class="lien-action" data-cat-ok="${echapper(c.id)}">Enregistrer</button>
@@ -86,9 +88,10 @@ export function afficherCategories() {
     }
     return `
       <div class="op">
-        <div>${iconeCategorie(c.id)} ${echapper(c.nom)}<small>${c.sens === "revenu" ? "Revenu" : "Dépense"} · ${NOMS_PORTEE[c.portee] || c.portee}</small></div>
-        <button class="supprimer" data-cat-edit="${echapper(c.id)}" aria-label="Modifier la catégorie">✎</button>
-        <button class="supprimer" data-cat="${echapper(c.id)}" aria-label="Supprimer la catégorie">✕</button>
+        <i class="pastille">${iconeEmoji(emojiCategorie(c.id))}</i>
+        <div>${echapper(c.nom)}<small>${c.sens === "revenu" ? "Revenu" : "Dépense"} · ${NOMS_PORTEE[c.portee] || c.portee}</small></div>
+        <button class="supprimer" data-cat-edit="${echapper(c.id)}" aria-label="Modifier la catégorie">${icone("crayon")}</button>
+        <button class="supprimer" data-cat="${echapper(c.id)}" aria-label="Supprimer la catégorie">${icone("croix")}</button>
       </div>`;
   }).join("");
 }
@@ -99,7 +102,7 @@ function enregistrerEdition(id) {
   const c = etat.categories.find(x => x.id === id);
   if (!c) return;
   const nom = document.getElementById("edit-cat-nom").value.trim();
-  const icone = document.getElementById("edit-cat-icone").value.trim().slice(0, 12);
+  const emoji = lireIcone("edit-cat-icone");
   const message = document.getElementById("message-edit-cat");
   if (nom === "") {
     message.textContent = "Donne un nom à la catégorie";
@@ -111,7 +114,7 @@ function enregistrerEdition(id) {
     return;
   }
   c.nom = nom;
-  if (icone) c.icone = icone;
+  if (emoji) c.icone = emoji;
   else delete c.icone;
   enEdition = null;
   sauvegarder();
@@ -154,7 +157,7 @@ function supprimerCategorie(e) {
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initCategories() {
-  surSortieReglages(() => { enEdition = null; }); // la liste est redessinée avec la recherche vidée
+  surSortieReglages(() => { enEdition = null; poserIcone("categorie-icone", ""); }); // la liste est redessinée avec la recherche vidée
   document.getElementById("categorie-nom").addEventListener("input", verifierNouvelleCategorie);
   document.getElementById("categorie-sens").addEventListener("change", verifierNouvelleCategorie);
   document.getElementById("categorie-portee").addEventListener("change", verifierNouvelleCategorie);

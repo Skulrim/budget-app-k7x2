@@ -49,6 +49,24 @@ export function joursDepuis(dateTexte) {
   return enJours(aujourdhui()) - enJours(dateTexte);
 }
 
+// « 18 déc. » (avec l'année si ce n'est pas celle en cours)
+export function dateLisible(dateTexte, reference = aujourdhui()) {
+  const options = { day: "numeric", month: "short" };
+  if (dateTexte.slice(0, 4) !== reference.slice(0, 4)) options.year = "numeric";
+  return new Date(dateTexte + "T12:00:00").toLocaleDateString("fr-FR", options);
+}
+
+// Titre d'un jour dans une liste : « Aujourd'hui », « Hier », « Jeudi 18 décembre »
+export function jourLisible(dateTexte, reference = aujourdhui()) {
+  const ecart = enJours(reference) - enJours(dateTexte);
+  if (ecart === 0) return "Aujourd'hui";
+  if (ecart === 1) return "Hier";
+  const options = { weekday: "long", day: "numeric", month: "long" };
+  if (dateTexte.slice(0, 4) !== reference.slice(0, 4)) options.year = "numeric";
+  const texte = new Date(dateTexte + "T12:00:00").toLocaleDateString("fr-FR", options);
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+
 export function dateDuMoment(ms) {
   return new Date(ms).toLocaleDateString("sv-SE");
 }

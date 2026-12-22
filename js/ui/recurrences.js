@@ -1,8 +1,9 @@
 // Récurrences : carte « À valider », fenêtre de création / modification, liste.
 
-import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
-import { dateEcheance, moisCourant, moisDecale, nomMois } from "../noyau/dates.js";
+import { etiquetteCategorie, iconeCategorie, nomCategorie } from "../noyau/categories.js";
+import { dateEcheance, dateLisible, moisCourant, moisDecale, nomMois } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
+import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
 import { FREQUENCES, aValider } from "../noyau/recurrences.js";
 import { rafraichir } from "../rendu.js";
@@ -25,20 +26,20 @@ export function afficherAValider() {
     if (virement) {
       const de = etat.comptes.find(c => c.id === r.depuisId);
       const vers = etat.comptes.find(c => c.id === r.versId);
-      titre = `↔️ ${echapper(de.nom)} → ${echapper(vers.nom)}`;
+      titre = `<span class="avec-icone">${icone("echange")}<span>${echapper(de.nom)} → ${echapper(vers.nom)}</span></span>`;
     } else {
-      titre = `${iconeCategorie(r.categorie)} ${nomCategorie(r.categorie)}`;
+      titre = etiquetteCategorie(r.categorie);
     }
     const boutons = ["valider", "modifier", "passer"].map(act => `
-      <button type="button" class="lien-action" data-rec="${r.id}" data-mois="${mois}" data-act="${act}">
+      <button type="button" class="lien-action${act === "valider" ? " principal" : ""}" data-rec="${r.id}" data-mois="${mois}" data-act="${act}">
         ${act === "valider" ? "Valider" : act === "modifier" ? "Modifier" : "Passer"}</button>`).join("");
     return `
       <div class="budget">
         <div class="budget-ligne">
-          <span>${titre}${r.note ? " · " + echapper(r.note) : ""}</span>
+          ${titre}
           <span>${signe}${centimesVersEuros(r.montant)}</span>
         </div>
-        <small class="mu">Prévu le ${date}</small>
+        <small class="mu">Prévu le ${dateLisible(date)}${r.note ? " · " + echapper(r.note) : ""}</small>
         <div class="actions-rec">${boutons}</div>
       </div>`;
   }).join("");
@@ -284,11 +285,11 @@ export function afficherRecurrentes() {
       const vers = etat.comptes.find(c => c.id === r.versId);
       return `
         <div class="op">
-          <i class="pastille">↔️</i>
+          <i class="pastille">${icone("echange")}</i>
           <div>Virement<small>${rythme} · ${de ? echapper(de.nom) : "?"} → ${vers ? echapper(vers.nom) : "?"}</small>${note}</div>
           <span>${centimesVersEuros(r.montant)}</span>
-          <button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">✎</button>
-          <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">✕</button>
+          <button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">${icone("crayon")}</button>
+          <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">${icone("croix")}</button>
         </div>`;
     }
     const compte = etat.comptes.find(c => c.id === r.compteId);
@@ -298,8 +299,8 @@ export function afficherRecurrentes() {
         <i class="pastille">${iconeCategorie(r.categorie)}</i>
         <div>${nomCategorie(r.categorie)}<small>${rythme} · ${compte ? echapper(compte.nom) : "?"}</small>${note}</div>
         <span>${signe} ${centimesVersEuros(r.montant)}</span>
-        <button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">✎</button>
-        <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">✕</button>
+        <button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">${icone("crayon")}</button>
+        <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">${icone("croix")}</button>
       </div>`;
   }).join("");
 }

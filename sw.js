@@ -1,4 +1,4 @@
-const VERSION = "budget-v29";
+const VERSION = "budget-v30";
 const FICHIERS = [
   "./", "./index.html", "./style.css", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
@@ -13,8 +13,11 @@ const FICHIERS = [
   "./js/noyau/espaces.js",
   "./js/noyau/etat.js",
   "./js/noyau/fusion.js",
+  "./js/noyau/icones.js",
   "./js/noyau/operations.js",
+  "./js/noyau/pointage.js",
   "./js/noyau/prevision.js",
+  "./js/noyau/projection.js",
   "./js/noyau/previsionBudgets.js",
   "./js/noyau/outils.js",
   "./js/noyau/rappels.js",
@@ -32,6 +35,7 @@ const FICHIERS = [
   "./js/ui/bilan.js",
   "./js/ui/budgets.js",
   "./js/ui/categories.js",
+  "./js/ui/choixIcone.js",
   "./js/ui/comptes.js",
   "./js/ui/connexion.js",
   "./js/ui/creation.js",
@@ -44,12 +48,14 @@ const FICHIERS = [
   "./js/ui/operations.js",
   "./js/ui/placements.js",
   "./js/ui/prevision.js",
+  "./js/ui/prochainsMois.js",
   "./js/ui/rappels.js",
   "./js/ui/recurrences.js",
   "./js/ui/saisie.js",
   "./js/ui/sauvegarde.js",
   "./js/ui/selecteurs.js",
   "./js/ui/theme.js",
+  "./js/ui/verification.js",
   "./js/ui/puces.js"
 ];
 

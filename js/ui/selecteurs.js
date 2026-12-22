@@ -4,7 +4,7 @@ import { categoriesPour } from "../noyau/categories.js";
 import { comptesActifs, estPlacement } from "../noyau/comptes.js";
 import { etat } from "../noyau/etat.js";
 import { echapper } from "../noyau/outils.js";
-const OPTION_NOUVELLE = `<option value="">➕ Créer une catégorie…</option>`;
+const OPTION_NOUVELLE = `<option value="">Créer une catégorie…</option>`;
 
 export function remplirChoixComptes() {
   for (const idMenu of ["choix-compte", "virement-depuis", "virement-vers"]) {

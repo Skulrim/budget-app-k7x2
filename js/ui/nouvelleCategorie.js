@@ -5,6 +5,7 @@ import { porteeDuCompte } from "../noyau/comptes.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { eurosVersCentimes } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
+import { lireIcone, poserIcone } from "./choixIcone.js";
 import { montrerNotif } from "./notifications.js";
 import { remplirChoixBudget, remplirChoixCategories, remplirChoixCategoriesRec } from "./selecteurs.js";
 import { remplirCategoriesBudget } from "./creation.js";
@@ -32,7 +33,8 @@ function contexteDe(idListe) {
 function ouvrir(liste) {
   const c = contexteDe(liste.id);
   contexte = { liste: liste, ...c };
-  for (const id of ["nc-nom", "nc-icone", "nc-budget"]) document.getElementById(id).value = "";
+  for (const id of ["nc-nom", "nc-budget"]) document.getElementById(id).value = "";
+  poserIcone("nc-icone", "");
   document.getElementById("nc-message").textContent = "";
   document.getElementById("nc-budget").hidden = !(c.avecBudget && c.sens === "depense");
   document.getElementById("info-nouvelle-categorie").textContent =
@@ -82,7 +84,7 @@ function creer() {
   }
   const id = creerIdCategorie(nom);
   const nouvelle = { id: id, nom: nom, sens: contexte.sens, portee: contexte.portee };
-  const icone = document.getElementById("nc-icone").value.trim().slice(0, 12);
+  const icone = lireIcone("nc-icone");
   if (icone) nouvelle.icone = icone;
   etat.categories.push(nouvelle);
   if (montant !== null) etat.budgets.push({ portee: contexte.portee, categorie: id, montant: montant });

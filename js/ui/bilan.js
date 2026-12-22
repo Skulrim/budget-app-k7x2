@@ -33,10 +33,10 @@ function afficherBilan(mois) {
     html += `<div class="ligne"><span>Plafonds respectés</span><strong>${b.respectes} sur ${total}</strong></div>`;
     html += b.pire
       ? `<div class="texte-alerte">Plus gros dépassement : ${nomCategorie(b.pire.categorie)} ${b.pire.ecart > 0 ? "(+" + centimesVersEuros(b.pire.ecart) + ")" : "(plafond atteint pile)"}</div>`
-      : `<div class="succes">✓ Aucun plafond dépassé</div>`;
+      : `<div class="succes">Aucun plafond dépassé</div>`;
   }
   if (b.badges.length > 0) {
-    html += `<div class="succes">🏅 Badges du mois : ${b.badges.join(", ")}</div>`;
+    html += `<div class="succes">Badges du mois : ${b.badges.join(", ")}</div>`;
   }
   html += `<div class="mu">Pense à exporter une sauvegarde de tes données.</div>`;
   zone.innerHTML = html;
@@ -51,7 +51,7 @@ export function afficherCarteBilan() {
   const mois = moisParDefaut();
   const nouveau = mois === moisDecale(-1) && !etat.bilansVus.includes(mois);
   document.getElementById("carte-bilan").innerHTML = `
-    <div class="ligne"><span>📅 Bilan de ${nomMois(mois)}</span>
+    <div class="ligne"><span>Bilan de ${nomMois(mois)}</span>
       ${nouveau ? `<strong class="succes">Nouveau</strong>` : ""}</div>
     <button id="bouton-bilan" type="button" class="lien-action">Voir le bilan</button>`;
 }

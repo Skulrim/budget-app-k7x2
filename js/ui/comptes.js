@@ -3,6 +3,7 @@
 import { NOMS_TYPES, TYPES_PLACEMENT, calculerSolde, comptesActifs, estPlacement, iconeType, netVerse, ordreType, totalPar, valeurEstimee } from "../noyau/comptes.js";
 import { serieEpargne } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
+import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, normaliser, nouvelEnregistrement, htmlMontant } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
 import { surSortieReglages } from "./navigation.js";
@@ -27,11 +28,11 @@ function dessinerComptes(idZone, filtre) {
   const touche = idZone === "liste-placements";
   zone.innerHTML = comptesActifs().filter(filtre).map(compte => `
     <div class="carte${touche ? " cliquable" : ""}"${touche ? ` data-creer="valo:${compte.id}"` : ""}>
-      <i class="pastille t-${echapper(compte.type)}">${iconeType(compte.type)}</i>
+      <i class="pastille">${iconeType(compte.type)}</i>
       <div>
         <span>${echapper(compte.nom)}</span>
         ${estPlacement(compte) ? detailPlacement(compte) : ""}
-        ${touche ? `<small class="detail">Touche pour mettre à jour la valeur</small>` : ""}
+        ${touche ? `<small class="detail">Mettre à jour la valeur</small>` : ""}
       </div>
       <strong>${centimesVersEuros(calculerSolde(compte.id))}</strong>
     </div>`).join("");
@@ -45,7 +46,7 @@ function dessinerComptesParType() {
   types.forEach((type, i) => {
     html += `
       <div class="ligne groupe">
-        <span><i class="point pt${COULEUR_TYPE[type] || 6}"></i>${echapper(NOMS_TYPES[type] || type)}</span>
+        <span>${echapper(NOMS_TYPES[type] || type)}</span>
         <strong>${centimesVersEuros(totalPar(c => c.type === type))}</strong>
       </div>
       <div id="groupe-${i}"></div>`;
@@ -97,7 +98,7 @@ export function afficherGestionComptes() {
       </div>` : `
       <div class="op">
         <div>${echapper(c.nom)}<small>${echapper(NOMS_TYPES[c.type] || c.type)}${commun}</small></div>
-        <button class="supprimer" data-renommer="${c.id}" aria-label="Renommer « ${echapper(c.nom)} »">✎</button>
+        <button class="supprimer" data-renommer="${c.id}" aria-label="Renommer « ${echapper(c.nom)} »">${icone("crayon")}</button>
         <button class="lien-action" data-id="${c.id}"
           data-action="${c.archive ? "reactiver" : "archiver"}">
           ${c.archive ? "Réactiver" : "Archiver"}</button>
@@ -191,66 +192,40 @@ function changerArchivage(e) {
   rafraichir();
 }
 
-// Courbe discrète en fond du bandeau (réutilise la série d'épargne)
-function sparkline(serie) {
-  if (serie.length < 2) return "";
-  const L = 300, H = 60;
-  const valeurs = serie.map(p => p.valeur);
-  const min = Math.min(...valeurs);
-  const ecart = (Math.max(...valeurs) - min) || 1;
-  const x = i => i * L / (serie.length - 1);
-  const y = v => H - 6 - (v - min) / ecart * (H - 16);
-  const ligne = "M" + serie.map((p, i) => x(i).toFixed(1) + "," + y(p.valeur).toFixed(1)).join(" L");
-  return `<svg class="spark" viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true">
-    <path class="spark-aire" d="${ligne} L${L},${H} L0,${H} Z"/>
-    <path class="spark-ligne" d="${ligne}"/></svg>`;
-}
-
-// Carte du haut de l'accueil : bandeau coloré (total général) + répartition par type de compte
+// Haut de l'accueil : total général, puis répartition par type de compte
 export function afficherPatrimoine() {
-  const estTreso = c => c.type === "courant";
-  const epargne = totalPar(c => !estTreso(c));
-  const treso = totalPar(estTreso);
-  const total = epargne + treso;
+  const total = totalPar(() => true);
 
   // Variation de l'épargne ce mois-ci : valeur actuelle moins celle de fin du mois dernier
   const serie = serieEpargne();
   let variation = "";
   if (serie.length >= 2) {
     const delta = serie[serie.length - 1].valeur - serie[serie.length - 2].valeur;
-    variation = `<div class="petit">Épargne : ${delta >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(delta))} ce mois-ci (versements inclus)</div>`;
+    variation = `<div class="petit">Épargne : ${delta >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(delta))} ce mois-ci</div>`;
   }
 
-  // Répartition : seuls les types avec un total positif entrent dans la barre
+  // Seuls les types avec un total positif entrent dans la barre ; tous sont dans la liste
   const types = [...new Set(comptesActifs().map(c => c.type))]
     .sort((a, b) => ordreType(a) - ordreType(b));
-  const parts = types.map(t => ({ type: t, montant: totalPar(c => c.type === t) }))
-    .filter(p => p.montant > 0);
-  const base = parts.reduce((s, p) => s + p.montant, 0);
-  const barre = parts.map(p =>
+  const parts = types.map(t => ({ type: t, montant: totalPar(c => c.type === t) }));
+  const positifs = parts.filter(p => p.montant > 0);
+  const base = positifs.reduce((s, p) => s + p.montant, 0);
+  const barre = positifs.map(p =>
     `<i class="pt${COULEUR_TYPE[p.type] || 6}" style="width:${(p.montant / base * 100).toFixed(1)}%"></i>`).join("");
   const legende = parts.map(p => `
     <div class="legende-ligne">
       <i class="point pt${COULEUR_TYPE[p.type] || 6}"></i><span>${echapper(NOMS_TYPES[p.type] || p.type)}</span>
-      <span class="mu-droite">${Math.round(p.montant / base * 100)} %</span>
       <strong>${centimesVersEuros(p.montant)}</strong>
     </div>`).join("");
 
   document.getElementById("carte-patrimoine").innerHTML = `
-    <div class="hero patrimoine-hero">
-      ${sparkline(serie)}
-      <div>
-        <div class="petit">Total général</div>
-        <div class="gros" data-cle="patrimoine" data-montant="${total}">${htmlMontant(total)}</div>
-        ${variation}
-      </div>
-      <i class="hero-icone" aria-hidden="true">💰</i>
+    <div class="total-page">
+      <div class="petit">Total de tous les comptes</div>
+      <div class="gros" data-cle="patrimoine" data-montant="${total}">${htmlMontant(total)}</div>
+      ${variation}
     </div>
-    <div class="prev-corps corps-patrimoine">
-      ${ligneMontant("Épargne et placements", epargne)}
-      ${ligneMontant("Trésorerie (comptes courants)", treso)}
-      ${base > 0 ? `<div class="prev-barre">${barre}</div><div class="legende">${legende}</div>` : ""}
-    </div>`;
+    ${base > 0 ? `<div class="prev-barre">${barre}</div>` : ""}
+    <div class="legende">${legende}</div>`;
 }
 
 export function majChampVerse() {

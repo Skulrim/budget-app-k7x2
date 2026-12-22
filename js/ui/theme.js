@@ -1,24 +1,32 @@
 // Thèmes de couleurs et mode automatique.
 
-const CLE_THEME = "budget-theme";
+const CLE_THEME = "budget-style";
+const CLE_ANCIENNE = "budget-theme"; // thèmes d'avant la refonte
 
-const NOMS_THEMES = ["bleu-rose", "sombre", "pastel", "ludique",
-                     "dore", "argente", "foret", "ocean", "minuit", "orargent", "auto"];
+const NOMS_THEMES = ["creme", "terracotta", "bleu-rose", "pastel", "ludique", "foret", "ocean", "argente",
+  "sombre", "minuit", "dore", "orargent", "auto"];
 
+// Premier lancement après la refonte : le thème déjà choisi est gardé. La même règle est dans index.html (couleurs posées avant l'affichage).
 export function themeEnregistre() {
-  try { return localStorage.getItem(CLE_THEME) || "bleu-rose"; }
-  catch (e) { return "bleu-rose"; }
+  try {
+    const choix = localStorage.getItem(CLE_THEME);
+    if (choix) return choix;
+    const ancien = localStorage.getItem(CLE_ANCIENNE);
+    return NOMS_THEMES.includes(ancien) ? ancien : "creme";
+  } catch (e) {
+    return "creme";
+  }
 }
 
 function themeEffectif(choix) {
   if (choix === "auto") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "sombre" : "bleu-rose";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "sombre" : "creme";
   }
   return choix;
 }
 
 export function appliquerTheme(nom) {
-  if (!NOMS_THEMES.includes(nom)) nom = "bleu-rose";
+  if (!NOMS_THEMES.includes(nom)) nom = "creme";
   try { localStorage.setItem(CLE_THEME, nom); } catch (e) {}
   document.documentElement.setAttribute("data-theme", themeEffectif(nom));
   const fond = getComputedStyle(document.documentElement).getPropertyValue("--fond").trim();

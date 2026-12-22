@@ -2,6 +2,7 @@
 
 import { porteeDuCompte } from "./comptes.js";
 import { etat } from "./etat.js";
+import { enDessin, iconeEmoji } from "./icones.js";
 import { echapper, normaliser } from "./outils.js";
 
 export function categoriesPour(compteId, sens) {
@@ -49,7 +50,17 @@ const ICONES_DEFAUT = {
   "salaire": "💼", "primes": "🎯", "remboursements": "↩️", "revente": "🔄", "autre-revenu": "💶"
 };
 
-export function iconeCategorie(id) {
+// L'emoji choisi par la personne, sinon le dessin prévu pour cette catégorie
+export function emojiCategorie(id) {
   const cat = etat.categories.find(c => c.id === id);
-  return echapper((cat && cat.icone) || ICONES_DEFAUT[id] || "🏷️");
+  return (cat && cat.icone) || enDessin(ICONES_DEFAUT[id] || "🏷️");
+}
+
+export function iconeCategorie(id) {
+  return iconeEmoji(emojiCategorie(id));
+}
+
+// Icône suivie du nom, alignés
+export function etiquetteCategorie(id) {
+  return `<span class="avec-icone">${iconeCategorie(id)}<span>${nomCategorie(id)}</span></span>`;
 }

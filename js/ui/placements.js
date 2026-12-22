@@ -1,9 +1,10 @@
 // Onglet Placements : saisie et historique des valorisations.
 
 import { etat, sauvegarder } from "../noyau/etat.js";
-import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, nouvelEnregistrement } from "../noyau/outils.js";
-import { comptesActifs, estPlacement, iconeType, netVerse, valeurEstimee } from "../noyau/comptes.js";
-import { aujourdhui, dateDuMoment, enJours } from "../noyau/dates.js";
+import { icone } from "../noyau/icones.js";
+import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
+import { comptesActifs, estPlacement, netVerse, valeurEstimee } from "../noyau/comptes.js";
+import { aujourdhui, dateDuMoment, dateLisible, enJours } from "../noyau/dates.js";
 import { rafraichir } from "../rendu.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
 
@@ -23,16 +24,10 @@ export function afficherBandeauPlacements() {
     ? " (" + signe + (Math.abs(gain) / verse * 100).toFixed(1).replace(".", ",") + " %)"
     : "";
   zone.innerHTML = `
-    <div class="hero patrimoine-hero">
-      <div>
+    <div class="total-page">
         <div class="petit">Valeur totale des placements</div>
         <div class="gros">${centimesVersEuros(valeur)}</div>
-        <div class="petit">Gain ${signe} ${centimesVersEuros(Math.abs(gain))}${pct}</div>
-      </div>
-      <i class="hero-icone" aria-hidden="true">📈</i>
-    </div>
-    <div class="prev-corps">
-      ${ligneMontant("Total versé", verse)}
+        <div class="petit">Gain ${signe} ${centimesVersEuros(Math.abs(gain))}${pct}, pour ${centimesVersEuros(verse)} versés</div>
     </div>`;
 }
 // Enregistre la valeur actuelle d'un placement. Renvoie { ok, message } : sert au bloc du bas et à la fenêtre de l'onglet.
@@ -94,7 +89,7 @@ function pointsDuCompte(compte) {
 }
 
 function dessinerCourbe(compte) {
-  const titre = iconeType(compte.type) + " " + echapper(compte.nom);
+  const titre = echapper(compte.nom);
   const pts = pointsDuCompte(compte);
   const t0 = enJours(pts[0].date);
   const t1 = enJours(pts[pts.length - 1].date);
@@ -150,9 +145,9 @@ export function afficherValorisations() {
     if (!compte) continue; // compte pas encore reçu (synchro partielle)
     zone.innerHTML += `
       <div class="op">
-        <div>${echapper(compte.nom)}<small>${v.date}</small><small>${texteGain(v.valeur, verseAu(compte, v.date))}</small></div>
+        <div>${echapper(compte.nom)}<small>${dateLisible(v.date)}</small><small>${texteGain(v.valeur, verseAu(compte, v.date))}</small></div>
         <span>${centimesVersEuros(v.valeur)}</span>
-        <button class="supprimer" data-id="${v.id}" aria-label="Supprimer">✕</button>
+        <button class="supprimer" data-id="${v.id}" aria-label="Supprimer">${icone("croix")}</button>
       </div>`;
   }
 }

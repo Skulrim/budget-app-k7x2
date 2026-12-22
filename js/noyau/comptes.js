@@ -2,6 +2,7 @@
 
 import { aujourdhui } from "./dates.js";
 import { etat } from "./etat.js";
+import { icone } from "./icones.js";
 
 export const TYPES_PLACEMENT = ["pea", "assurance-vie"];
 
@@ -104,8 +105,8 @@ export function totalPar(filtre) {
   return total;
 }
 
-const ICONES_TYPES = { "courant": "💳", "livret": "🐷", "pea": "📈", "assurance-vie": "🛡️" };
+const ICONES_TYPES = { "courant": "carte", "livret": "livret", "pea": "courbe", "assurance-vie": "parapluie" };
 
 export function iconeType(type) {
-  return ICONES_TYPES[type] || "💰";
+  return icone(ICONES_TYPES[type] || "euro");
 }

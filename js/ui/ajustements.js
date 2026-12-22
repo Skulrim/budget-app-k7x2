@@ -1,8 +1,9 @@
 // Réglages : ajuster le solde d'un compte pour qu'il corresponde au solde réel de la banque.
 
 import { calculerSolde } from "../noyau/comptes.js";
-import { aujourdhui } from "../noyau/dates.js";
+import { aujourdhui, dateLisible } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
+import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
@@ -55,9 +56,9 @@ export function afficherAjustements() {
     const positif = a.montant > 0;
     return `
       <div class="op">
-        <div>${echapper(compte ? compte.nom : "?")}<small>${a.date}</small></div>
+        <div>${echapper(compte ? compte.nom : "?")}<small>${dateLisible(a.date)}</small></div>
         <span class="${positif ? "revenu" : ""}">${positif ? "+" : "−"} ${centimesVersEuros(Math.abs(a.montant))}</span>
-        <button class="supprimer" data-ajust="${a.id}" aria-label="Supprimer">✕</button>
+        <button class="supprimer" data-ajust="${a.id}" aria-label="Supprimer">${icone("croix")}</button>
       </div>`;
   }).join("");
 }

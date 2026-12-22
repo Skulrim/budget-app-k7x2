@@ -6,7 +6,7 @@ import { etat } from "../noyau/etat.js";
 import { budgetSuggere, entreesPour, historiqueCategorie, moisAvecMouvements, texteRecherche } from "../noyau/operations.js";
 import { centimesVersEuros, correspondAuMontant, echapper, eurosRonds, ligneMontant, normaliser, somme } from "../noyau/outils.js";
 import { afficherVue, retourner } from "./navigation.js";
-import { ligneOperation, ligneVirement, supprimerOperation } from "./operations.js";
+import { listeParJour, supprimerOperation } from "./operations.js";
 import { cliquerEdition } from "./saisie.js";
 
 const mouvements = { portee: "perso", categorie: "", mois: "tous", compte: "" };
@@ -128,9 +128,7 @@ export function afficherMouvements() {
     zone.innerHTML = `<div class="mu">Aucun mouvement.</div>`;
     return;
   }
-  zone.innerHTML = entrees.slice(0, 100)
-    .map(e => e.type === "op" ? ligneOperation(e.donnee) : ligneVirement(e.donnee))
-    .join("")
+  zone.innerHTML = listeParJour(entrees.slice(0, 100))
     + (entrees.length > 100
       ? `<div class="mu">100 premiers affichés sur ${entrees.length} : affine avec la recherche.</div>` : "");
 }

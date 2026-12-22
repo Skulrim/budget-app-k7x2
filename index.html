@@ -6,17 +6,21 @@
   <title>Mon budget</title>
 <script>
   try {
-    var t = localStorage.getItem("budget-theme");
-    if (t === "auto") {
-      t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "sombre" : "bleu-rose";
+    // Même règle que js/ui/theme.js, appliquée avant l'affichage pour éviter un flash de couleur
+    var t = localStorage.getItem("budget-style");
+    if (!t) {
+      t = localStorage.getItem("budget-theme") || "creme";
     }
-    if (t) document.documentElement.setAttribute("data-theme", t);
+    if (t === "auto") {
+      t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "sombre" : "creme";
+    }
+    document.documentElement.setAttribute("data-theme", t);
   } catch (e) {}
 </script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="icon-192.png">
-  <meta name="theme-color" content="#4f7cff">
+  <meta name="theme-color" content="#f3f1ec">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Budget">
@@ -24,8 +28,8 @@
 </head>
 <body>
   <header class="entete">
-    <h1>Mon budget</h1>
-    <button id="bouton-reglages" type="button" aria-label="Réglages">⚙</button>
+    <h1 id="titre-page">Mon budget</h1>
+    <button id="bouton-reglages" type="button" aria-label="Réglages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
   </header>
 
   <main>
@@ -37,28 +41,30 @@
       </div>
 
       <div id="onglet-aujourdhui" class="onglet-accueil">
-        <section id="carte-rappels"></section>
         <section id="carte-a-valider"></section>
-        <section id="carte-patrimoine" class="patrimoine"></section>
-        <h2>🏠 Prévision de fin de mois · Compte commun</h2>
-        <section id="carte-prevision-commun" class="patrimoine"></section>
-        <h2>👤 Prévision de fin de mois · Mes comptes perso</h2>
-        <section id="carte-prevision-perso" class="patrimoine"></section>
+        <section id="carte-rappels"></section>
+        <section id="carte-patrimoine"></section>
+        <h2>Ce qu'il restera fin de mois</h2>
+        <div class="previsions">
+          <section id="carte-prevision-commun"></section>
+          <section id="carte-prevision-perso"></section>
+        </div>
+        <button id="ouvrir-prochains" type="button" class="lien-action">Voir les prochains mois</button>
       </div>
 
       <div id="onglet-evolution" class="onglet-accueil" hidden>
-        <h2>📈 Évolution de l'épargne</h2>
+        <h2>Évolution de l'épargne</h2>
         <section id="graphique-epargne" class="patrimoine"></section>
-        <h2>📊 Dépenses sur 6 mois</h2>
+        <h2>Dépenses sur 6 mois</h2>
         <section id="graphique-mois" class="patrimoine"></section>
         <section id="carte-bilan" class="patrimoine"></section>
       </div>
 
       <div id="onglet-comptes" class="onglet-accueil" hidden>
-        <h2>💳 Mes comptes</h2>
+        <h2>Mes comptes</h2>
         <section id="liste-comptes"></section>
         <details class="repliable details-badges">
-          <summary>🏅 Séries et badges</summary>
+          <summary>Séries et badges</summary>
           <section id="carte-series" class="patrimoine"></section>
           <section id="liste-badges" class="badges"></section>
         </details>
@@ -68,6 +74,7 @@
     <section id="vue-perso" class="vue" hidden>
       <h2>Mes comptes courants</h2>
       <section id="liste-comptes-perso"></section>
+      <button type="button" class="lien-action" data-verifier="perso">Vérifier avec ma banque</button>
       <h2>Où part l'argent ce mois-ci</h2>
 <section id="graphique-perso" class="patrimoine"></section>
       <h2>Budgets du mois</h2>
@@ -80,6 +87,7 @@
     <section id="vue-commun" class="vue" hidden>
       <h2>Compte commun</h2>
       <section id="liste-comptes-commun"></section>
+      <button type="button" class="lien-action" data-verifier="commun">Vérifier avec la banque</button>
       <h2>Où part l'argent ce mois-ci</h2>
 <section id="graphique-commun" class="patrimoine"></section>
       <h2>Budgets du mois</h2>
@@ -98,7 +106,6 @@
       </div>
 
       <div id="onglet-livrets-liste" class="onglet-accueil">
-        <h2>Livrets</h2>
         <section id="liste-livrets"></section>
         <h2>Épargne du mois</h2>
         <section id="liste-plans-livrets"></section>
@@ -125,7 +132,7 @@
             <select id="objectif-choix"></select>
             <input id="objectif-ajout" type="text" inputmode="decimal" placeholder="Montant (ex : 50)">
             <button id="bouton-objectif-ajout" type="button">Mettre de côté</button>
-            <button id="bouton-objectif-retrait" type="button">Retirer de l'objectif</button>
+            <button id="bouton-objectif-retrait" type="button" class="lien-action">Retirer de l'objectif</button>
             <p id="message-objectif-ajout"></p>
           </div>
           <h2>Dernières mises de côté</h2>
@@ -158,20 +165,69 @@
     </section>
 
 <section id="vue-mouvements" class="vue" hidden>
-  <button id="fermer-mouvements" type="button" class="lien retour">← Retour</button>
+  <button id="fermer-mouvements" type="button" class="lien retour">Retour</button>
   <h2 id="titre-mouvements">Mouvements</h2>
   <div class="saisie">
     <select id="mouvements-mois"></select>
     <select id="mouvements-compte"></select>
     <select id="mouvements-categorie"></select>
-    <input id="mouvements-recherche" type="search" placeholder="Rechercher (nom, note, montant…)">
+    <input id="mouvements-recherche" type="search" placeholder="Rechercher : nom, note, montant">
   </div>
     <section id="fiche-categorie" class="patrimoine"></section>
   <section id="mouvements-total" class="patrimoine"></section>
   <section id="liste-mouvements"></section>
 </section>
+<section id="vue-verification" class="vue" hidden>
+  <button id="fermer-verification" type="button" class="lien retour">Retour</button>
+  <div class="saisie">
+    <select id="verif-compte" aria-label="Compte à vérifier"></select>
+    <label class="mu" for="verif-solde">Solde affiché par ta banque</label>
+    <input id="verif-solde" type="text" inputmode="decimal" placeholder="Ex : 1234,56">
+  </div>
+  <section id="verif-resultat"></section>
+  <h2>Retrouver des montants</h2>
+  <p class="mu">Tape un montant vu sur ta banque, ou colle toute une liste : l'appli coche ce qu'elle a et te montre ce qui manque.</p>
+  <div class="saisie">
+    <textarea id="verif-texte" rows="2" placeholder="12,50" aria-label="Montants vus sur ta banque"></textarea>
+    <button id="verif-chercher" type="button">Chercher</button>
+  </div>
+  <details class="astuce">
+    <summary>Astuce : coller toute la liste depuis un iPhone</summary>
+    <p class="mu">Fais une capture d'écran de ta banque et ouvre-la dans Photos. Appuie longtemps sur le texte, choisis « Tout sélectionner » puis « Copier », et colle ici. Rien n'est envoyé : la recherche se fait sur ton téléphone.</p>
+  </details>
+  <section id="verif-absents"></section>
+  <h2>Mouvements à cocher</h2>
+  <p id="verif-reste" class="mu"></p>
+  <section id="verif-liste"></section>
+  <button id="verif-voir-tout" type="button" class="lien-action" hidden></button>
+</section>
+<section id="vue-prochains" class="vue" hidden>
+  <button id="fermer-prochains" type="button" class="lien retour">Retour</button>
+  <div class="bascule">
+    <button type="button" data-portee-prochains="perso">Perso</button>
+    <button type="button" data-portee-prochains="commun">Commun</button>
+  </div>
+  <h2>Ce qu'il restera en fin de mois</h2>
+  <section id="prochains-liste"></section>
+  <button id="prochains-plus" type="button" class="lien-action">Voir 12 mois</button>
+  <p class="mu">Compte tes récurrents, et tes budgets jusqu'à leur plafond. Une dépense sans budget ni récurrent n'est pas prévue.</p>
+  <h2>Et si j'ajoutais…</h2>
+  <section id="hypotheses"></section>
+  <div class="saisie">
+    <input id="hypothese-nom" type="text" maxlength="40" placeholder="Nom (ex : abonnement salle de sport)">
+    <input id="hypothese-montant" type="text" inputmode="decimal" placeholder="Montant (ex : 29,90)">
+    <div class="deux-colonnes">
+      <select id="hypothese-sens" aria-label="Dépense ou rentrée"><option value="depense">Dépense</option><option value="revenu">Rentrée</option></select>
+      <select id="hypothese-frequence" aria-label="Fréquence"></select>
+    </div>
+    <select id="hypothese-debut" aria-label="À partir de quand"></select>
+    <button id="bouton-hypothese" type="button">Ajouter à la simulation</button>
+    <p id="message-hypothese"></p>
+  </div>
+  <p class="mu">Une simulation n'est pas enregistrée et ne change pas tes comptes.</p>
+</section>
 <section id="vue-reglages" class="vue" hidden>
-  <button id="fermer-reglages" type="button" class="lien retour">← Retour</button>
+  <button id="fermer-reglages" type="button" class="lien retour">Retour</button>
   <h2 id="titre-quotidien">Au quotidien</h2>
   <h2 id="titre-avance">Avancé</h2>
 
@@ -231,7 +287,8 @@
     <h3>Ajouter une catégorie</h3>
     <div class="saisie">
       <input id="categorie-nom" type="text" maxlength="40" placeholder="Nom (ex : Netflix)">
-      <input id="categorie-icone" type="text" maxlength="12" placeholder="Icône (un emoji, facultatif)">
+      <span class="mu">Icône (facultatif)</span>
+      <div id="categorie-icone" class="choix-icone"></div>
       <select id="categorie-sens">
         <option value="depense">Dépense</option>
         <option value="revenu">Revenu</option>
@@ -271,7 +328,7 @@
 
 <details class="repliable" id="bloc-recurrents">
   <summary>Opérations et virements récurrents</summary>
-  <button id="nouvelle-recurrence" type="button" class="lien-action">➕ Nouveau récurrent</button>
+  <button id="nouvelle-recurrence" type="button" class="lien-action">Nouveau récurrent</button>
   <h3>Mes opérations et virements récurrents</h3>
   <section id="liste-recurrentes"></section>
 </details>
@@ -279,15 +336,17 @@
   <summary>Apparence</summary>
   <div class="saisie">
     <select id="choix-theme">
+      <option value="creme">Sapin et safran</option>
+      <option value="terracotta">Terracotta</option>
       <option value="bleu-rose">Bleu et rose</option>
-      <option value="sombre">Sombre</option>
       <option value="pastel">Pastel</option>
       <option value="ludique">Coloré</option>
-      <option value="dore">Doré</option>
-      <option value="argente">Argenté</option>
       <option value="foret">Forêt</option>
       <option value="ocean">Océan</option>
+      <option value="argente">Argenté</option>
+      <option value="sombre">Sombre</option>
       <option value="minuit">Minuit</option>
+      <option value="dore">Doré</option>
       <option value="orargent">Or et argent</option>
       <option value="auto">Automatique (suit l'iPhone)</option>
     </select>
@@ -332,8 +391,6 @@
 </section>
   </main>
 
-  <button id="bouton-plus" type="button" aria-label="Ajouter une opération">+</button>
-
 <div id="panneau-saisie" class="panneau" hidden>
   <div class="panneau-contenu">
     <h2 id="titre-edition" hidden>Modifier l'opération</h2>
@@ -359,17 +416,16 @@
         <span class="mu">Répéter cette opération</span>
         <select id="repeter">
           <option value="0">Non, une seule fois</option>
-          <option value="1">🔁 Chaque mois</option>
-          <option value="2">🔁 Tous les 2 mois</option>
-          <option value="3">🔁 Chaque trimestre</option>
-          <option value="6">🔁 Chaque semestre</option>
-          <option value="12">🔁 Chaque année</option>
+          <option value="1">Chaque mois</option>
+          <option value="2">Tous les 2 mois</option>
+          <option value="3">Chaque trimestre</option>
+          <option value="6">Chaque semestre</option>
+          <option value="12">Chaque année</option>
         </select>
       </div>
       <button id="bouton-ajouter" type="button">Ajouter</button>
       <p id="message"></p>
     </div>
-<button id="annuler-edition" type="button" class="lien" hidden>Annuler la modification</button>
 
     <div id="formulaire-virement" class="saisie" hidden>
       <input id="virement-montant" class="gros-montant" type="text" inputmode="decimal" placeholder="0,00 €" autocomplete="off">
@@ -386,6 +442,8 @@
       <p id="message-virement"></p>
     </div>
 
+    <button id="supprimer-edition" type="button" class="lien danger" hidden>Supprimer</button>
+    <button id="annuler-edition" type="button" class="lien" hidden>Annuler la modification</button>
     <button id="fermer-saisie" type="button" class="lien">Fermer</button>
   </div>
 </div>
@@ -456,7 +514,8 @@
     <p id="info-nouvelle-categorie" class="mu"></p>
     <div class="saisie">
       <input id="nc-nom" type="text" maxlength="40" placeholder="Nom (ex : Netflix)">
-      <input id="nc-icone" type="text" maxlength="12" placeholder="Icône (un emoji, facultatif)">
+      <span class="mu">Icône (facultatif)</span>
+      <div id="nc-icone" class="choix-icone"></div>
       <input id="nc-budget" type="text" inputmode="decimal" placeholder="Budget par mois (facultatif, ex : 15)">
       <button id="nc-creer" type="button">Créer la catégorie</button>
       <p id="nc-message"></p>
@@ -519,7 +578,9 @@
     <span id="texte-annuler"></span>
     <button id="bouton-annuler" type="button">Annuler</button>
   </div>
- <nav class="barre">
+ <button id="bouton-plus" type="button" aria-label="Ajouter une opération"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<nav class="barre">
   <button type="button" data-vue="accueil" class="actif">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg>
     <span>Accueil</span>

@@ -1,9 +1,10 @@
-// Graphiques : anneau des dépenses, courbe d'épargne, histogramme sur 6 mois.
+// Graphiques : répartition des dépenses, courbe d'épargne, histogramme sur 6 mois.
 
-import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
+import { etiquetteCategorie } from "../noyau/categories.js";
 import { moisCourant, moisCourt, moisDecale, moisEntre } from "../noyau/dates.js";
 import { serieEpargne } from "../noyau/epargne.js";
 import { etat } from "../noyau/etat.js";
+import { icone } from "../noyau/icones.js";
 import { comparaisonMoisPrecedent, depensesParCategorie, variationPourcent } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, eurosRonds, somme } from "../noyau/outils.js";
 import { cliquerBudget } from "./mouvements.js";
@@ -21,7 +22,18 @@ function jourTexte(jour) {
   return jour === 1 ? "1er" : String(jour);
 }
 
-export function afficherAnneaux() {
+// « 10 % de moins que le mois dernier » (comparaison au même jour du mois)
+function phraseVariation(actuel, precedent, aUnHistorique) {
+  const pct = variationPourcent(actuel, precedent);
+  if (pct === null) return aUnHistorique ? `<small class="variation">Nouveau ce mois-ci</small>` : "";
+  if (pct === 0) return `<small class="variation">Comme le mois dernier</small>`;
+  return pct > 0
+    ? `<small class="variation hausse">${pct} % de plus que le mois dernier</small>`
+    : `<small class="variation baisse">${-pct} % de moins que le mois dernier</small>`;
+}
+
+// « Où part l'argent » : total du mois, puis une ligne par catégorie avec sa part en barre
+export function afficherRepartition() {
   for (const portee of ["perso", "commun"]) {
     const zone = document.getElementById("graphique-" + portee);
     const lignes = depensesParCategorie(portee);
@@ -37,47 +49,23 @@ export function afficherAnneaux() {
     const comp = comparaisonMoisPrecedent(portee);
     const categoriesAutres = lignes.slice(5).map(l => l.categorie);
 
-    const R = 40;
-    const C = 2 * Math.PI * R;
-    let cumul = 0;
-    let cercles = `<circle class="fond" cx="50" cy="50" r="${R}" fill="none" stroke-width="14"/>`;
-    parts.forEach((p, i) => {
-      const longueur = p.montant / total * C;
-      const num = p.categorie === null ? 6 : i + 1;
-      cercles += `<circle class="seg seg${num}" cx="50" cy="50" r="${R}" fill="none"
-        stroke-width="14" stroke-dasharray="${longueur} ${C}" stroke-dashoffset="${-cumul}"
-        data-trait="${longueur}" data-circ="${C}"/>`;
-      cumul += longueur;
-    });
-
-    const legende = parts.map((p, i) => {
-      const num = p.categorie === null ? 6 : i + 1;
-      const pct = Math.round(p.montant / total * 100);
-      const nom = p.categorie === null
-        ? "Autres" : `${iconeCategorie(p.categorie)} ${nomCategorie(p.categorie)}`;
-      const avant = p.categorie === null
-        ? categoriesAutres.reduce((s, c) => s + (comp.parCategorie[c] || 0), 0)
-        : (comp.parCategorie[p.categorie] || 0);
-      const v = texteVariation(p.montant, avant);
-      const variation = v
-        ? `<small class="variation ${v.classe}">${v.texte} vs mois dernier</small>`
-        : (avant === 0 && comp.total > 0 ? `<small class="variation">Nouveau ce mois-ci</small>` : "");
-      const attr = p.categorie === null
-        ? "" : ` cliquable" data-detail="${portee}:${echapper(p.categorie)}`;
-      return `
-        <div class="legende-ligne${attr}">
-          <i class="point pt${num}"></i><span>${nom}${variation}</span>
-          <span class="mu-droite">${pct} %</span>
-          <strong>${centimesVersEuros(p.montant)}</strong>
-        </div>`;
-    }).join("");
-
     zone.innerHTML = `
-      <div class="donut-graph">
-        <svg viewBox="0 0 100 100" aria-hidden="true">${cercles}</svg>
-        <div class="donut-centre"><small>Dépensé</small><b>${eurosRonds(total)}</b></div>
-      </div>
-      <div class="legende">${legende}</div>`;
+      <div class="moyen">${centimesVersEuros(total)}</div>`
+      + parts.map(p => {
+        const autres = p.categorie === null;
+        const pct = Math.max(1, Math.round(p.montant / total * 100));
+        const avant = autres
+          ? categoriesAutres.reduce((s, c) => s + (comp.parCategorie[c] || 0), 0)
+          : (comp.parCategorie[p.categorie] || 0);
+        const nom = autres
+          ? `<span class="avec-icone">${icone("etiquette")}<span>Autres</span></span>` : etiquetteCategorie(p.categorie);
+        return `
+        <div class="part${autres ? "" : " cliquable"}"${autres ? "" : ` data-detail="${portee}:${echapper(p.categorie)}"`}>
+          <div class="budget-ligne">${nom}<span>${centimesVersEuros(p.montant)}</span></div>
+          <div class="jauge"><div class="jauge-remplie" data-pct="${pct}" style="width:${pct}%"></div></div>
+          ${phraseVariation(p.montant, avant, comp.total > 0)}
+        </div>`;
+      }).join("");
   }
 }
 

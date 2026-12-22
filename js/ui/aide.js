@@ -39,7 +39,7 @@ function marquerVue() {
 function formulaireCompte() {
   return `
     <details class="repliable" open>
-      <summary>➕ Créer un compte</summary>
+      <summary>Créer un compte</summary>
       <div class="saisie">
         <input id="aide-compte-nom" type="text" placeholder="Nom (ex : Livret A)">
         <select id="aide-compte-type">
@@ -63,7 +63,7 @@ function formulaireCompte() {
 function formulaireBudget() {
   return `
     <details class="repliable" open>
-      <summary>➕ Créer un budget</summary>
+      <summary>Créer un budget</summary>
       <div class="saisie">
         <select id="aide-budget-portee">
           <option value="perso">Perso</option>
@@ -125,7 +125,7 @@ function creer(genre) {
     const nom = val("aide-compte-nom").trim();
     const r = ajouterCompte(nom, val("aide-compte-type"), val("aide-compte-proprio"),
       val("aide-compte-solde"), val("aide-compte-verse"));
-    message.textContent = r.ok ? "✓ « " + nom + " » créé. Tu peux en créer un autre." : r.message;
+    message.textContent = r.ok ? "« " + nom + " » créé. Tu peux en créer un autre." : r.message;
     if (r.ok) {
       for (const id of ["aide-compte-nom", "aide-compte-solde", "aide-compte-verse"]) {
         document.getElementById(id).value = "";
@@ -134,7 +134,7 @@ function creer(genre) {
   } else {
     const r = ajouterBudget(val("aide-budget-portee"), val("aide-budget-categorie"),
       val("aide-budget-montant"));
-    message.textContent = r.ok ? "✓ Budget créé. Tu peux en créer un autre." : r.message;
+    message.textContent = r.ok ? "Budget créé. Tu peux en créer un autre." : r.message;
     if (r.ok) {
       document.getElementById("aide-budget-montant").value = "";
       remplirCategoriesAide();

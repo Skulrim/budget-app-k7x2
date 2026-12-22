@@ -5,7 +5,7 @@ import { etat, sauvegarder } from "../noyau/etat.js";
 import { eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
 import { FREQUENCES } from "../noyau/recurrences.js";
 import { rafraichir } from "../rendu.js";
-import { montrerNotif } from "./notifications.js";
+import { montrerNotif, supprimerAvecAnnulation } from "./notifications.js";
 import { remplirChoixCategories } from "./selecteurs.js";
 
 // État partagé du panneau « + » : quel élément est en cours de modification ?
@@ -73,6 +73,7 @@ function ouvrirEditionVirement(id) {
   }
   preparerSaisie();
   edition.virement = id;
+  document.getElementById("supprimer-edition").hidden = false;
   afficherFormulaire("virement");
   document.getElementById("virement-montant").value = (v.montant / 100).toFixed(2).replace(".", ",");
   document.getElementById("date-virement").value = v.date;
@@ -105,6 +106,7 @@ export function preparerSaisie() {
   document.getElementById("titre-edition").textContent = "Modifier l'opération";
   document.getElementById("annuler-edition").hidden = true;
   document.getElementById("titre-edition").hidden = true;
+  document.getElementById("supprimer-edition").hidden = true;
   document.querySelector(".bascule").hidden = false;
   document.getElementById("repeter").value = "0";
 }
@@ -132,7 +134,7 @@ function ajouterOperation() {
     return;
   }
   if (!compteId) {
-    message.textContent = "Crée d'abord un compte (⚙ Réglages)";
+    message.textContent = "Crée d'abord un compte (Réglages)";
     return;
   }
   if (!document.getElementById("choix-categorie").value) {
@@ -187,6 +189,7 @@ function ouvrirEdition(id) {
   }
   preparerSaisie();
   edition.operation = id;
+  document.getElementById("supprimer-edition").hidden = false;
   afficherFormulaire("operation");
   document.getElementById("montant").value = (op.montant / 100).toFixed(2).replace(".", ",");
   document.getElementById("date-operation").value = op.date;
@@ -201,7 +204,19 @@ function ouvrirEdition(id) {
   document.getElementById("panneau-saisie").hidden = false;
 }
 
+// Nouvelle opération déjà remplie (ex. un montant vu à la banque et absent de l'appli)
+export function ouvrirSaisiePreremplie({ compteId, montant, sens }) {
+  preparerSaisie();
+  afficherFormulaire("operation");
+  document.getElementById("choix-compte").value = compteId;
+  document.getElementById("choix-sens").value = sens;
+  remplirChoixCategories();
+  document.getElementById("montant").value = (montant / 100).toFixed(2).replace(".", ",");
+  document.getElementById("panneau-saisie").hidden = false;
+}
+
 export function cliquerEdition(e) {
+  if (e.target.closest("button")) return; // croix de suppression
   const op = e.target.closest("[data-edit]");
   if (op) {
     ouvrirEdition(op.dataset.edit);
@@ -220,8 +235,25 @@ export function afficherFormulaire(nom) {
   document.getElementById("ligne-repeter").hidden = Boolean(edition.operation || edition.recurrence);
 }
 
+// Supprime l'opération ou le virement ouvert dans la fenêtre (avec « Annuler » pendant quelques secondes)
+function supprimerEdition() {
+  const { operation, virement } = edition;
+  document.getElementById("panneau-saisie").hidden = true;
+  preparerSaisie();
+  if (operation) {
+    supprimerAvecAnnulation("Opération supprimée", () => {
+      etat.operations = etat.operations.filter(o => o.id !== operation);
+    });
+  } else if (virement) {
+    supprimerAvecAnnulation("Virement supprimé", () => {
+      etat.virements = etat.virements.filter(v => v.id !== virement);
+    });
+  }
+}
+
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initSaisie() {
+  document.getElementById("supprimer-edition").addEventListener("click", supprimerEdition);
   document.getElementById("annuler-edition").addEventListener("click", () => {
     document.getElementById("panneau-saisie").hidden = true;
     preparerSaisie();

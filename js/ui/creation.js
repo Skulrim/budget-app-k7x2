@@ -24,7 +24,7 @@ export function remplirCategoriesBudget() {
     && !etat.budgets.some(b => b.portee === portee && b.categorie === c.id));
   liste.innerHTML = (libres.length ? "" : `<option value="" disabled selected>Toutes ont déjà un budget</option>`)
     + libres.map(c => `<option value="${echapper(c.id)}">${echapper(c.nom)}</option>`).join("")
-    + `<option value="">➕ Créer une catégorie…</option>`;
+    + `<option value="">Créer une catégorie…</option>`;
 }
 
 function remplirComptesPlan() {

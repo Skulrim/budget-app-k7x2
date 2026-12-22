@@ -22,7 +22,17 @@ export function animerJauges() {
   }
 }
 
-const VUES = ["accueil", "perso", "commun", "livrets", "placements", "reglages", "mouvements"];
+const VUES = ["accueil", "perso", "commun", "livrets", "placements", "reglages", "mouvements", "verification", "prochains"];
+const SECONDAIRES = ["reglages", "mouvements", "verification", "prochains"]; // « Retour » ramène à la vue d'avant
+
+const TITRES = { perso: "Perso", commun: "Commun", livrets: "Livrets", placements: "Placements",
+  reglages: "Réglages", mouvements: "Mouvements", verification: "Vérification", prochains: "Prochains mois" };
+
+// En haut de la page : le nom de l'écran, ou le mois en cours sur l'accueil
+export function afficherTitre(nom) {
+  const mois = new Date().toLocaleDateString("fr-FR", { month: "long" });
+  document.getElementById("titre-page").textContent = TITRES[nom] || mois.charAt(0).toUpperCase() + mois.slice(1);
+}
 
 let vuePrecedente = "accueil";
 
@@ -59,7 +69,7 @@ function viderReglages() {
 
 export function afficherVue(nom) {
   if (nom !== "reglages" && !document.getElementById("vue-reglages").hidden) viderReglages();
-  if (nom !== "reglages" && nom !== "mouvements") vuePrecedente = nom;
+  if (!SECONDAIRES.includes(nom)) vuePrecedente = nom;
   for (const v of VUES) {
     const section = document.getElementById("vue-" + v);
     if (v !== nom && !section.hidden) reinitialiserPastilles(section); // la vue qu'on quitte
@@ -68,8 +78,9 @@ export function afficherVue(nom) {
   if (nom !== "reglages") {
     for (const d of document.querySelectorAll("#vue-reglages details")) d.open = false;
   }
-  const actif = nom === "mouvements" ? vuePrecedente : nom;
-  for (const b of document.querySelectorAll(".barre button")) {
+  afficherTitre(nom);
+  const actif = SECONDAIRES.includes(nom) && nom !== "reglages" ? vuePrecedente : nom;
+  for (const b of document.querySelectorAll(".barre [data-vue]")) {
     b.classList.toggle("actif", b.dataset.vue === actif);
   }
   animerJauges();
@@ -91,7 +102,8 @@ export function retourner() {
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initNavigation() {
-  for (const b of document.querySelectorAll(".barre button")) {
+  afficherTitre("accueil");
+  for (const b of document.querySelectorAll(".barre [data-vue]")) {
     b.addEventListener("click", () => afficherVue(b.dataset.vue));
   }
   document.getElementById("bouton-reglages").addEventListener("click", () => afficherVue("reglages"));

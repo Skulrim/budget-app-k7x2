@@ -1,9 +1,10 @@
 // Onglet Livrets : matelas de sécurité, plans d'épargne, objectifs d'achat.
 
 import { comptesActifs, estPlacement, iconeType, porteeDuCompte, totalPar } from "../noyau/comptes.js";
-import { moisCourant, nomMois } from "../noyau/dates.js";
+import { dateLisible, moisCourant, nomMois } from "../noyau/dates.js";
 import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
 import { FREQUENCES, provisions } from "../noyau/recurrences.js";
+import { icone } from "../noyau/icones.js";
 import { totalEnveloppes, totalMisDeCote, virementsVersLeMois } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { depensesMensuelles } from "../noyau/operations.js";
@@ -30,15 +31,12 @@ export function afficherBandeauLivrets() {
   const signe = flux >= 0 ? "+" : "−";
   const enveloppes = totalEnveloppes();
   zone.innerHTML = `
-    <div class="hero patrimoine-hero">
-      <div>
+    <div class="total-page">
         <div class="petit">Total des livrets</div>
         <div class="gros">${centimesVersEuros(totalPar(c => c.type === "livret"))}</div>
         <div class="petit">${signe} ${centimesVersEuros(Math.abs(flux))} ce mois-ci (versements nets)</div>
-      </div>
-      <i class="hero-icone" aria-hidden="true">🐷</i>
     </div>
-    ${enveloppes > 0 ? `<div class="prev-corps">${ligneMontant("Dont réservé à tes objectifs d'achat", enveloppes)}</div>` : ""}`;
+    ${enveloppes > 0 ? ligneMontant("Dont réservé à tes objectifs d'achat", enveloppes) : ""}`;
 }
 // Livrets perso uniquement : le matelas et les objectifs d'achat sont privés
 // (un livret commun appartient au foyer, il ne couvre pas mes seuls besoins).
@@ -65,7 +63,7 @@ export function afficherMatelas() {
     <div class="ligne"><span>${centimesVersEuros(livrets)}</span><span>sur ${centimesVersEuros(cible)}</span></div>
     <div class="jauge"><div class="jauge-remplie" data-pct="${pct}" style="width:${pct}%"></div></div>
     ${atteint
-      ? `<div class="succes">✓ Objectif atteint</div>`
+      ? `<div class="succes">Objectif atteint</div>`
       : `<div class="mu">Il manque ${centimesVersEuros(cible - livrets)}</div>`}
     <div class="mu">Basé sur ${echapper(ref.source)} : ${centimesVersEuros(ref.montant)} par mois</div>
     ${ref.versements > 0
@@ -92,7 +90,8 @@ export function afficherProvisions() {
       const quand = p.moisRestants === 0 ? "ce mois-ci" : nomMois(p.prochaine);
       return `
       <div class="op">
-        <div>${iconeCategorie(p.r.categorie)} ${echapper(nom)}${p.portee === "commun" ? " · commun" : ""}
+        <i class="pastille">${iconeCategorie(p.r.categorie)}</i>
+        <div>${echapper(nom)}${p.portee === "commun" ? " · commun" : ""}
           <small>${centimesVersEuros(p.r.montant)} ${echapper(FREQUENCES[p.r.frequence] || "")} · prochaine : ${echapper(quand)}</small>
           <small>Devrait être de côté aujourd'hui : ${centimesVersEuros(p.attendu)}</small>
         </div>
@@ -115,14 +114,14 @@ export function afficherObjectifs() {
     zone.innerHTML += `
       <div class="budget">
         <div class="budget-ligne">
-          <span>🎯 ${echapper(o.nom)}</span>
-          <span>${centimesVersEuros(mis)} / ${centimesVersEuros(o.cible)}
+          <span>${echapper(o.nom)}</span>
+          <span>${centimesVersEuros(mis)} <span class="mu-droite">sur ${centimesVersEuros(o.cible)}</span>
             <button class="supprimer" data-objectif="${o.id}"
-              aria-label="Supprimer l'objectif">✕</button></span>
+              aria-label="Supprimer l'objectif">${icone("croix")}</button></span>
         </div>
         <div class="jauge"><div class="jauge-remplie" data-pct="${pct}" style="width:${pct}%"></div></div>
         ${ratio >= 1
-          ? `<div class="succes">✓ Objectif atteint</div>`
+          ? `<div class="succes">Objectif atteint</div>`
           : `<small class="mu">Il manque ${centimesVersEuros(o.cible - mis)}</small>`}
       </div>`;
     choix.innerHTML += `<option value="${o.id}">${echapper(o.nom)}</option>`;
@@ -130,7 +129,7 @@ export function afficherObjectifs() {
   if (etat.objectifs.length === 0) {
     zone.innerHTML = `<div class="mu">Aucun objectif d'achat (voyage, écran…).</div>`;
   }
-  zone.innerHTML += `<button type="button" class="lien-action" data-creer="objectif">+ Nouvel objectif</button>`;
+  zone.innerHTML += `<button type="button" class="lien-action" data-creer="objectif">Nouvel objectif</button>`;
   if (memoire) choix.value = memoire;
 
   const controle = document.getElementById("controle-objectifs");
@@ -156,9 +155,9 @@ export function afficherMises() {
     const retrait = m.montant < 0;
     zone.innerHTML += `
       <div class="op">
-        <div>${echapper(o ? o.nom : "?")}<small>${m.date}${retrait ? " · Retrait" : ""}</small></div>
+        <div>${echapper(o ? o.nom : "?")}<small>${dateLisible(m.date)}${retrait ? " · Retrait" : ""}</small></div>
         <span class="${retrait ? "" : "revenu"}">${retrait ? "−" : "+"} ${centimesVersEuros(Math.abs(m.montant))}</span>
-        <button class="supprimer" data-mise="${m.id}" aria-label="Supprimer">✕</button>
+        <button class="supprimer" data-mise="${m.id}" aria-label="Supprimer">${icone("croix")}</button>
       </div>`;
   }
 }
@@ -192,7 +191,7 @@ function dessinerPlans(idZone, filtre) {
   });
   if (plans.length === 0) {
     zone.innerHTML = `<div class="mu">Aucun plan d'épargne.</div>
-      <button type="button" class="lien-action" data-creer="plan:${genre}">+ Ajouter un plan</button>`;
+      <button type="button" class="lien-action" data-creer="plan:${genre}">Ajouter un plan</button>`;
     return;
   }
   zone.innerHTML = plans.map(p => {
@@ -203,16 +202,16 @@ function dessinerPlans(idZone, filtre) {
     return `
       <div class="budget">
         <div class="budget-ligne">
-          <span>${iconeType(c.type)} ${echapper(c.nom)}</span>
-          <span>${centimesVersEuros(fait)} / ${centimesVersEuros(p.montant)}
-            <button class="supprimer" data-plan="${p.id}" aria-label="Retirer ce plan">✕</button></span>
+          <span class="avec-icone">${iconeType(c.type)}<span>${echapper(c.nom)}</span></span>
+          <span>${centimesVersEuros(fait)} <span class="mu-droite">sur ${centimesVersEuros(p.montant)}</span>
+            <button class="supprimer" data-plan="${p.id}" aria-label="Retirer ce plan">${icone("croix")}</button></span>
         </div>
         <div class="jauge"><div class="jauge-remplie" data-pct="${pct}" style="width:${pct}%"></div></div>
         ${ratio >= 1
-          ? `<div class="succes">✓ Fait ce mois-ci</div>`
+          ? `<div class="succes">Fait ce mois-ci</div>`
           : `<small class="mu">Il reste ${centimesVersEuros(p.montant - fait)} à verser</small>`}
       </div>`;
-  }).join("") + `<button type="button" class="lien-action" data-creer="plan:${genre}">+ Ajouter un plan</button>`;
+  }).join("") + `<button type="button" class="lien-action" data-creer="plan:${genre}">Ajouter un plan</button>`;
 }
 
 export function afficherPlans() {

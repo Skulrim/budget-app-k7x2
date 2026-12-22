@@ -5,6 +5,7 @@ import { iconeCategorie } from "../noyau/categories.js";
 import { iconeType } from "../noyau/comptes.js";
 import { aujourdhui } from "../noyau/dates.js";
 import { etat } from "../noyau/etat.js";
+import { icone as dessinIcone } from "../noyau/icones.js";
 import { echapper } from "../noyau/outils.js";
 import { edition } from "./saisie.js";
 
@@ -32,7 +33,7 @@ function dessinerCategories(idListe, idPuces) {
   const sel = el(idListe);
   el(idPuces).innerHTML = [...sel.options].map(o => {
     if (o.value === "") {
-      return `<button type="button" class="puce nouvelle" data-cat="">➕<span>Nouvelle</span></button>`;
+      return `<button type="button" class="puce nouvelle" data-cat="">${dessinIcone("plus")}<span>Nouvelle</span></button>`;
     }
     return `<button type="button" class="puce${o.value === sel.value ? " actif" : ""}" data-cat="${echapper(o.value)}">${iconeCategorie(o.value)}<span>${echapper(o.textContent)}</span></button>`;
   }).join("");
@@ -43,7 +44,7 @@ function dessinerComptes(idListe, idPuces, exclu) {
   const sel = el(idListe);
   el(idPuces).innerHTML = [...sel.options].map(o => {
     const compte = etat.comptes.find(c => c.id === o.value);
-    const icone = compte ? iconeType(compte.type) : "💰";
+    const icone = compte ? iconeType(compte.type) : dessinIcone("euro");
     const actif = o.value === sel.value && o.value !== exclu;
     return `<button type="button" class="puce${actif ? " actif" : ""}" data-compte="${o.value}"${o.value === exclu ? " disabled" : ""}>${icone}<span>${echapper(o.textContent)}</span></button>`;
   }).join("");
@@ -66,7 +67,7 @@ function dessinerDate(idChamp, idPuces) {
   const v = champ.value;
   const mode = autre[idChamp] ? "autre" : v === aujourdhui() ? "auj" : v === hier() ? "hier" : "autre";
   champ.hidden = (mode !== "autre");
-  el(idPuces).innerHTML = [["auj", "Aujourd'hui"], ["hier", "Hier"], ["autre", "📅 Autre"]]
+  el(idPuces).innerHTML = [["auj", "Aujourd'hui"], ["hier", "Hier"], ["autre", "Autre date"]]
     .map(([k, t]) => `<button type="button" class="${k === mode ? "actif" : ""}" data-date="${k}">${t}</button>`).join("");
 }
 
