@@ -6,7 +6,7 @@ import { ajouterMois, ecartMois, moisCourant, moisDecale } from "./noyau/dates.j
 import { cleDe, etat, sauvegarder } from "./noyau/etat.js";
 import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
 import { depensesMensuelles } from "./noyau/operations.js";
-import { eurosVersCentimes } from "./noyau/outils.js";
+import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
 import { prochaineEcheance, provisions } from "./noyau/recurrences.js";
 import { enregistrementValide } from "./noyau/validation.js";
 
@@ -62,6 +62,14 @@ test("Saisie d'un montant en euros → centimes", () => {
   egal(eurosVersCentimes("12,5"), 1250);
   egal(eurosVersCentimes("1 200,99"), 120099);
   vrai(isNaN(eurosVersCentimes("abc")), "texte refusé");
+});
+test("Recherche par montant", () => {
+  const trouves = texte => [2500, 2590, 2595, 12500, 120050].filter(m => correspondAuMontant(texte, m));
+  egal(trouves("25"), [2500, 2590, 2595]);
+  egal(trouves("25,9"), [2590, 2595]);
+  egal(trouves("25.90 €"), [2590]);
+  egal(trouves("1 200,5"), [120050]);
+  egal(trouves("courses"), []);
 });
 test("Calcul de mois", () => {
   egal(ajouterMois("2026-11", 3), "2027-02");
@@ -222,6 +230,45 @@ test("Virement perso → commun : la copie partagée cache le compte perso et la
   vrai(copie, "copie partagée envoyée");
   egal([copie.data.depuisId, copie.data.note], ["xabc123", ""]);
   vrai(docs.some(d => d.liste === "comptes" && d.cle === "xabc123"), "compte externe envoyé");
+});
+test("Écriture du commun passée en perso : effacée chez l'autre personne, gardée chez moi", () => {
+  repartir();
+  etat.operations = [op("odep", "ccommun", "depense", 1000, "2026-12-01")];
+  etat.recurrentes = [rec({ id: "rdep", compteId: "ccommun" })];
+  sauvegarder();
+  etat.operations[0].compteId = "cperso";
+  etat.recurrentes[0].compteId = "cperso";
+  sauvegarder();
+  const auteur = { uid: "abc123", prenom: "Membre" };
+  const envois = documentsAEnvoyer(0, "commun", auteur).filter(d => ["odep", "rdep"].includes(d.cle));
+  egal(envois.map(d => [d.cle, d.supprime, d.data]), [["odep", true, null], ["rdep", true, null]]);
+  const prive = documentsAEnvoyer(0, "perso", auteur).filter(d => d.cle === "odep");
+  egal(prive.map(d => [d.supprime, d.data.compteId]), [[false, "cperso"]]);
+  // Chez l'autre personne : l'opération est encore dans le commun, la demande l'efface
+  repartir();
+  etat.operations = [op("odep", "ccommun", "depense", 1000, "2026-12-01")];
+  vrai(fusionnerDistant(envois[0]), "suppression appliquée");
+  egal(etat.operations.length, 0);
+});
+test("Écriture remise dans le commun : plus de demande d'effacement", () => {
+  repartir();
+  etat.operations = [op("oret", "ccommun", "depense", 1000, "2026-12-01")];
+  sauvegarder();
+  etat.operations[0].compteId = "cperso";
+  sauvegarder();
+  etat.operations[0].compteId = "ccommun";
+  sauvegarder();
+  const envois = documentsAEnvoyer(0, "commun", { uid: "abc123", prenom: "Membre" }).filter(d => d.cle === "oret");
+  egal(envois.map(d => d.supprime), [false]);
+});
+test("Déplacement reçu d'un autre de mes appareils : pas de nouvelle demande d'effacement", () => {
+  repartir();
+  etat.operations = [op("orec", "ccommun", "depense", 1000, "2026-12-01")];
+  sauvegarder();
+  const le = etat.operations[0].modifieLe + 1;
+  fusionnerDistant({ liste: "operations", cle: "orec", supprime: false, modifieLe: le, data: op("orec", "cperso", "depense", 1000, "2026-12-01") });
+  sauvegarder();
+  egal(etat.suppressions.filter(s => s.cle === "orec"), []);
 });
 test("Clé d'un budget = portée:catégorie", () => {
   egal(cleDe("budgets", { portee: "perso", categorie: "loisirs" }), "perso:loisirs");

@@ -243,6 +243,15 @@ export function cleDe(liste, x) {
   return liste === "budgets" ? x.portee + ":" + x.categorie : x.id;
 }
 
+// Enregistrements rattachés à un compte que l'on peut changer après coup
+const LISTES_DEPLACABLES = ["operations", "virements", "recurrentes"];
+
+// Compte pas encore reçu (synchro partielle) : on ne peut pas dire que l'enregistrement a quitté le commun
+function comptesConnus(x) {
+  const ids = x.depuisId ? [x.depuisId, x.versId] : [x.compteId];
+  return ids.every(id => etat.comptes.some(c => c.id === id));
+}
+
 function sansModif(cle, valeur) {
   return cle === "modifieLe" ? undefined : valeur;
 }
@@ -266,8 +275,9 @@ function suivreChangements(initial) {
       if (espaceAvant && espaceAvant !== espaceApres) {
         // on annule une éventuelle suppression « commun » en attente (retour en arrière)
         etat.suppressions = etat.suppressions.filter(s => !(s.liste === liste && s.cle === cle && s.espace === "commun"));
-        // virement qui n'est plus partagé : on demande d'effacer sa copie dans le commun
-        if (espaceAvant === "mixte" && espaceApres === "perso") {
+        // Mouvement qui n'est plus partagé (passé du commun à un compte perso) : on demande
+        // d'effacer sa copie dans le commun, sinon il resterait affiché chez l'autre personne
+        if (espaceApres === "perso" && LISTES_DEPLACABLES.includes(liste) && comptesConnus(x)) {
           etat.suppressions.push({ liste: liste, cle: cle, le: maintenant, espace: "commun" });
           modifie = true;
         }
@@ -345,6 +355,8 @@ export function appliquerChangementDistant(liste, cle, donnee, modifieLe) {
   if (i === -1) tableau.push(nouveau);
   else tableau[i] = nouveau;
   empreintes.set(ref, JSON.stringify(nouveau, sansModif));
+  // L'espace suit tout de suite : un déplacement fait sur un autre appareil n'est pas un déplacement local
+  espaces.set(ref, espaceDe(liste, nouveau, idsCommun(etat.comptes)));
   etat.suppressions = etat.suppressions.filter(s => !(s.liste === liste && s.cle === cle));
   return true;
 }

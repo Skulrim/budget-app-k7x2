@@ -4,7 +4,7 @@ import { comptesActifs, porteeDuCompte } from "../noyau/comptes.js";
 import { moisCourant, nomMois } from "../noyau/dates.js";
 import { etat } from "../noyau/etat.js";
 import { budgetSuggere, entreesPour, historiqueCategorie, moisAvecMouvements, texteRecherche } from "../noyau/operations.js";
-import { centimesVersEuros, echapper, eurosRonds, ligneMontant, normaliser, somme } from "../noyau/outils.js";
+import { centimesVersEuros, correspondAuMontant, echapper, eurosRonds, ligneMontant, normaliser, somme } from "../noyau/outils.js";
 import { afficherVue, retourner } from "./navigation.js";
 import { ligneOperation, ligneVirement, supprimerOperation } from "./operations.js";
 import { cliquerEdition } from "./saisie.js";
@@ -99,7 +99,10 @@ export function afficherMouvements() {
   } else if (m.categorie) {
     entrees = entrees.filter(e => e.type === "op" && e.donnee.categorie === m.categorie);
   }
-  if (recherche) entrees = entrees.filter(e => texteRecherche(e).includes(recherche));
+  if (recherche) {
+    entrees = entrees.filter(e => texteRecherche(e).includes(recherche)
+      || correspondAuMontant(recherche, e.donnee.montant));
+  }
 
   const ops = entrees.filter(e => e.type === "op").map(e => e.donnee);
   const depenses = somme(ops.filter(o => o.sens === "depense"));

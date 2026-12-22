@@ -40,6 +40,16 @@ export function eurosVersCentimes(texte) {
   return Math.round(parseFloat(propre) * 100);
 }
 
+// Recherche par montant : « 25 » trouve 25,00 à 25,99 ; « 25,9 » trouve 25,90 à 25,99 ; « 25,90 » le montant exact.
+// Renvoie false si le texte n'est pas un montant.
+export function correspondAuMontant(texte, centimes) {
+  const propre = String(texte).replace(/[\s\u00a0\u202f€]/g, "").replace(".", ",").replace(/^[+\-−]/, "");
+  const m = /^(\d+)(?:,(\d{0,2}))?$/.exec(propre);
+  if (!m) return false;
+  return Math.floor(centimes / 100) === Number(m[1])
+    && String(centimes % 100).padStart(2, "0").startsWith(m[2] || "");
+}
+
 export function normaliser(texte) {
   return texte.trim().toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");

@@ -4,6 +4,7 @@ import { creerIdCategorie, iconeCategorie, trouverCategorieSimilaire } from "../
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { echapper, normaliser } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
+import { surSortieReglages } from "./navigation.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
 import { remplirChoixBudget, remplirChoixCategories } from "./selecteurs.js";
 
@@ -153,6 +154,7 @@ function supprimerCategorie(e) {
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initCategories() {
+  surSortieReglages(() => { enEdition = null; }); // la liste est redessinée avec la recherche vidée
   document.getElementById("categorie-nom").addEventListener("input", verifierNouvelleCategorie);
   document.getElementById("categorie-sens").addEventListener("change", verifierNouvelleCategorie);
   document.getElementById("categorie-portee").addEventListener("change", verifierNouvelleCategorie);

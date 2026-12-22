@@ -37,7 +37,28 @@ function reinitialiserPastilles(vue) {
   boutons.forEach((b, i) => b.classList.toggle("actif", i === 0));
 }
 
+// Fonctions à appeler quand on quitte les Réglages (ex. fermer un renommage en cours)
+const sortiesReglages = [];
+export function surSortieReglages(fonction) {
+  sortiesReglages.push(fonction);
+}
+
+// Ce qui a été écrit dans les Réglages sans être enregistré est oublié quand on en sort
+function viderReglages() {
+  const vue = document.getElementById("vue-reglages");
+  for (const f of sortiesReglages) f();
+  for (const champ of vue.querySelectorAll("input")) champ.value = "";
+  // Le thème est un réglage appliqué, pas une saisie en cours
+  for (const menu of vue.querySelectorAll("select:not(#choix-theme)")) menu.selectedIndex = 0;
+  // Ce qui dépend de ces champs se remet à jour (champ « déjà versé », catégories du budget, liste filtrée)
+  document.getElementById("compte-type").dispatchEvent(new Event("change"));
+  document.getElementById("budget-portee").dispatchEvent(new Event("change"));
+  document.getElementById("recherche-categorie").dispatchEvent(new Event("input"));
+  for (const message of vue.querySelectorAll("[id^='message-']")) message.textContent = "";
+}
+
 export function afficherVue(nom) {
+  if (nom !== "reglages" && !document.getElementById("vue-reglages").hidden) viderReglages();
   if (nom !== "reglages" && nom !== "mouvements") vuePrecedente = nom;
   for (const v of VUES) {
     const section = document.getElementById("vue-" + v);

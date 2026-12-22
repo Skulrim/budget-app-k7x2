@@ -5,6 +5,7 @@ import { serieEpargne } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, normaliser, nouvelEnregistrement, htmlMontant } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
+import { surSortieReglages } from "./navigation.js";
 import { remplirChoixCategories, remplirChoixComptes } from "./selecteurs.js";
 
 // Couleur de chaque type de compte (numéro de la palette --s1 à --s6 du thème)
@@ -309,6 +310,7 @@ export function initComptes() {
     zone.addEventListener("click", gererRenommage);
     zone.addEventListener("keydown", toucheRenommage);
   }
+  surSortieReglages(quitterRenommage);
   document.getElementById("compte-type").addEventListener("change", majChampVerse);
   document.getElementById("bouton-compte").addEventListener("click", creerCompte);
 }
