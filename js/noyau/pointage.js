@@ -42,11 +42,13 @@ export function pointer(mouvement, oui) {
 //   ecart         : banque − appli (0 = rien d'oublié)
 //   ecartSansAttente : même calcul sans les mouvements non cochés (0 = ils ne sont pas encore passés à la banque)
 export function comparerSolde(compteId, soldeBanque) {
-  const attente = mouvementsDuCompte(compteId).filter(m => !m.pointe);
+  const tous = mouvementsDuCompte(compteId);
+  const attente = tous.filter(m => !m.pointe);
   const ecart = soldeBanque - calculerSolde(compteId);
   return {
     ecart: ecart,
-    ecartSansAttente: ecart + attente.reduce((s, m) => s + m.montant, 0),
+    // null tant que rien n'est coché : la comparaison n'aurait pas de sens
+    ecartSansAttente: attente.length === tous.length ? null : ecart + attente.reduce((s, m) => s + m.montant, 0),
     attente: attente.length,
     // Un mouvement non coché qui explique à lui seul l'écart : sans doute pas encore passé à la banque
     suspect: attente.find(m => m.montant === -ecart) || null

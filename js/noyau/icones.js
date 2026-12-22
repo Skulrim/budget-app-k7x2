@@ -55,9 +55,7 @@ const DESSINS = {
   plus: p("M12 5v14M5 12h14"),
   croix: p("M17 7L7 17M7 7l10 10"),
   crayon: p("M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"),
-  annuler: p("M3 4v6h6M3.5 15a9 9 0 1 0 2.1-9.4L3 10"),
-  medaille: c(12, 8, 6) + p("M8.5 13L7 22l5-3 5 3-1.5-9"),
-  cadenas: r(4, 11, 16, 10, 2) + p("M8 11V7a4 4 0 0 1 8 0v4")
+  annuler: p("M3 4v6h6M3.5 15a9 9 0 1 0 2.1-9.4L3 10")
 };
 
 export function icone(nom) {

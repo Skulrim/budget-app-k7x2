@@ -15,10 +15,8 @@ function nomCompte(compte) {
   return echapper(compte ? compte.nom : "?");
 }
 
-// La suppression se fait dans la fenêtre de modification. Un compte archivé (ou pas encore reçu) ne s'y ouvre pas :
-// la croix reste alors sur la ligne.
-function croixSiArchive(comptes, id, type) {
-  if (!comptes.some(c => !c || c.archive)) return "";
+// Suppression rapide depuis la ligne (aussi possible dans la fenêtre de modification)
+function croix(id, type) {
   return `<button type="button" class="supprimer" data-id="${id}" data-type="${type}" aria-label="Supprimer">${icone("croix")}</button>`;
 }
 
@@ -35,7 +33,7 @@ export function ligneOperation(op) {
       <i class="pastille">${iconeCategorie(op.categorie)}</i>
       <div>${nomCategorie(op.categorie)}${details ? `<small>${details}</small>` : ""}</div>
       <span class="${op.sens}">${op.sens === "revenu" ? "+" : "−"} ${centimesVersEuros(op.montant)}</span>
-      ${croixSiArchive([compte], op.id, "op")}
+      ${croix(op.id, "op")}
     </div>`;
 }
 
@@ -49,7 +47,7 @@ export function ligneVirement(v) {
       <i class="pastille">${icone("echange")}</i>
       <div>${miroir ? "Versement" : "Virement"}<small>${nomCompte(depuis)} → ${nomCompte(vers)}${v.note ? " · " + echapper(v.note) : ""}</small></div>
       <span>${centimesVersEuros(v.montant)}</span>
-      ${miroir ? "" : croixSiArchive([depuis, vers], v.id, "virement")}
+      ${miroir ? "" : croix(v.id, "virement")}
     </div>`;
 }
 

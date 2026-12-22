@@ -39,8 +39,8 @@ function recurrentsDuMois(portee, mois, suivants) {
   return lignes;
 }
 
-// Mois en cours (même calcul que l'accueil) puis les `nb` mois suivants. Chaque mois part de ce qui
-// reste à la fin du précédent. Comme pour l'accueil, chaque budget est compté jusqu'à son plafond.
+// Mois en cours (même calcul que l'accueil) puis les `nb` mois suivants. Chaque mois à venir
+// repart de zéro : reste = ses rentrées − ses sorties, sans reprendre le reste du mois précédent. Comme pour l'accueil, chaque budget est compté jusqu'à son plafond.
 export function projeter(portee, nb, hypotheses = [], dateDuJour = aujourdhui()) {
   const mois0 = dateDuJour.slice(0, 7);
   const p = calculerPrevision(portee, dateDuJour);
@@ -49,8 +49,7 @@ export function projeter(portee, nb, hypotheses = [], dateDuJour = aujourdhui())
   const total = lignes => lignes.reduce((s, l) => s + l.montant, 0);
 
   const enPlus = lignesHypotheses(mois0);
-  let reste = p.prevu + total(enPlus);
-  const resultat = [{ mois: mois0, reste: reste, entrees: null, sorties: null, lignes: enPlus }];
+  const resultat = [{ mois: mois0, reste: p.prevu + total(enPlus), entrees: null, sorties: null, lignes: enPlus }];
   for (let n = 1; n <= nb; n++) {
     const mois = ajouterMois(mois0, n);
     const lignes = [];
@@ -66,8 +65,7 @@ export function projeter(portee, nb, hypotheses = [], dateDuJour = aujourdhui())
     }
     const entrees = total(lignes.filter(l => l.montant > 0));
     const sorties = -total(lignes.filter(l => l.montant < 0));
-    reste += entrees - sorties;
-    resultat.push({ mois, reste, entrees, sorties, lignes });
+    resultat.push({ mois, reste: entrees - sorties, entrees, sorties, lignes });
   }
   return resultat;
 }

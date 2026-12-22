@@ -41,6 +41,16 @@ function nomLigne(l) {
   return `<span class="avec-icone"><i class="pastille">${dessin}</i><span>${texte}</span></span>`;
 }
 
+// Barre d'un mois (ce qui est déjà pris, l'ajout simulé, ce qu'il reste), puis sorties et rentrées
+function barreMois(m, sans) {
+  if (m.entrees === null) return "";
+  const ajout = Math.min(m.sorties, Math.max(0, sans.reste - m.reste));
+  const parts = [["prises", m.sorties - ajout], ["ajout", ajout], ["reste", Math.max(0, m.reste)]];
+  return `<span class="mois-barre" aria-hidden="true">`
+    + parts.filter(p => p[1] > 0).map(p => `<i class="${p[0]}" style="flex-grow:${p[1]}"></i>`).join("") + `</span>
+        <span class="mois-montants"><span>Sorties <b>${centimesVersEuros(m.sorties)}</b></span><span>Rentrées <b>${centimesVersEuros(m.entrees)}</b></span></span>`;
+}
+
 function htmlMois(m, sans) {
   const change = m.reste - sans.reste;
   const detail = m.entrees === null
@@ -49,10 +59,11 @@ function htmlMois(m, sans) {
   return `
     <details class="mois-prevu${m.reste < 0 ? " negatif" : ""}" data-mois-prevu="${m.mois}"${s.ouverts.has(m.mois) ? " open" : ""}>
       <summary>
-        <span class="mois-prevu-nom">${majuscule(nomMois(m.mois))}
-          <small>${m.entrees === null ? "Fin du mois en cours" : `Rentrées ${centimesVersEuros(m.entrees)}, sorties ${centimesVersEuros(m.sorties)}`}</small></span>
+        <span class="mois-prevu-nom">${majuscule(nomMois(m.mois))}${m.entrees === null ? `
+          <small>Avec ton solde actuel</small>` : ""}</span>
         <span class="mois-prevu-reste">${centimesVersEuros(m.reste)}
           ${change !== 0 ? `<small>${centimesVersEuros(sans.reste)} sans l'ajout</small>` : ""}</span>
+        ${barreMois(m, sans)}
       </summary>
       ${m.lignes.map(l => `<div class="ligne">${nomLigne(l)}<span>${signe(l.montant)}</span></div>`).join("")}
       ${detail}
@@ -79,13 +90,15 @@ export function afficherProchainsMois() {
   }
   const avec = projeter(s.portee, s.nb, hypotheses);
   const sans = projeter(s.portee, s.nb);
-  // Sans rentrée connue, les mois à venir ne feraient que baisser : on le dit
+  // Sans rentrée connue, tous les mois à venir seraient négatifs : on le dit
   const sansRentree = sans.slice(1).every(m => !m.lignes.some(l => l.montant > 0 && l.type !== "reserve"));
   $("prochains-liste").innerHTML = (sansRentree ? `
     <div class="rappel"><span>${s.portee === "perso"
       ? "Ton salaire n'est pas compté : ajoute-le en récurrent."
       : "Aucun versement récurrent vers le commun n'est compté."}</span>
       <button type="button" class="lien-action" data-reglage="bloc-recurrents">Ajouter</button></div>` : "")
+    + `<div class="mois-legende"><span><i class="prises"></i>Récurrents et budgets</span>${hypotheses.length > 0
+      ? `<span><i class="ajout"></i>Simulation</span>` : ""}<span><i class="reste"></i>Il reste</span></div>`
     + avec.map((m, i) => htmlMois(m, sans[i])).join("");
 }
 

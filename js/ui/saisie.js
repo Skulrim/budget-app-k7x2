@@ -6,6 +6,7 @@ import { eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
 import { FREQUENCES } from "../noyau/recurrences.js";
 import { rafraichir } from "../rendu.js";
 import { montrerNotif, supprimerAvecAnnulation } from "./notifications.js";
+import { repondreOperation, repondreVirement } from "./reponse.js";
 import { remplirChoixCategories } from "./selecteurs.js";
 
 // État partagé du panneau « + » : quel élément est en cours de modification ?
@@ -53,11 +54,13 @@ function ajouterVirement() {
     etat.virements.push({ ...nouvelEnregistrement("v"), ...champs });
   }
   marquerRecurrenceTraitee();
+  const nouveau = edition.virement ? null : etat.virements[etat.virements.length - 1];
   edition.virement = null;
   document.getElementById("virement-montant").value = "";
   document.getElementById("panneau-saisie").hidden = true;
   sauvegarder();
   rafraichir();
+  if (nouveau) repondreVirement(nouveau);
 }
 
 function ouvrirEditionVirement(id) {
@@ -152,11 +155,13 @@ function ajouterOperation() {
     ...marqueMoisSuivant()
   };
   const frequence = Number(document.getElementById("repeter").value);
+  let nouvelle = null, enPlus = "";
   if (edition.operation) {
     const op = etat.operations.find(o => o.id === edition.operation);
     if (op) Object.assign(op, champs);
   } else {
-    etat.operations.push({ ...nouvelEnregistrement("o"), ...champs });
+    nouvelle = { ...nouvelEnregistrement("o"), ...champs };
+    etat.operations.push(nouvelle);
     if (frequence > 0) {
       // L'opération du jour est déjà saisie : le récurrent démarre à la prochaine échéance
       const jour = Number(date.slice(8, 10));
@@ -167,7 +172,7 @@ function ajouterOperation() {
         frequence: frequence, debut: ajouterMois(date.slice(0, 7), frequence),
         pourMoisSuivant: false, traites: []
       });
-      montrerNotif("Récurrent créé : " + FREQUENCES[frequence] + ", le " + jour);
+      enPlus = "Récurrent créé : " + FREQUENCES[frequence] + ", le " + jour;
     }
   }
   marquerRecurrenceTraitee();
@@ -176,6 +181,7 @@ function ajouterOperation() {
   document.getElementById("panneau-saisie").hidden = true;
   sauvegarder();
   rafraichir();
+  if (nouvelle) repondreOperation(nouvelle, enPlus);
 }
 
 function ouvrirEdition(id) {

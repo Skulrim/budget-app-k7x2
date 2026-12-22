@@ -1,10 +1,9 @@
 // Graphiques : répartition des dépenses, courbe d'épargne, histogramme sur 6 mois.
 
-import { etiquetteCategorie } from "../noyau/categories.js";
+import { nomCategorie } from "../noyau/categories.js";
 import { moisCourant, moisCourt, moisDecale, moisEntre } from "../noyau/dates.js";
 import { serieEpargne } from "../noyau/epargne.js";
 import { etat } from "../noyau/etat.js";
-import { icone } from "../noyau/icones.js";
 import { comparaisonMoisPrecedent, depensesParCategorie, variationPourcent } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, eurosRonds, somme } from "../noyau/outils.js";
 import { cliquerBudget } from "./mouvements.js";
@@ -32,7 +31,8 @@ function phraseVariation(actuel, precedent, aUnHistorique) {
     : `<small class="variation baisse">${-pct} % de moins que le mois dernier</small>`;
 }
 
-// « Où part l'argent » : total du mois, puis une ligne par catégorie avec sa part en barre
+// « Où part l'argent » : total du mois, une seule barre partagée en couleurs,
+// puis chaque catégorie avec sa couleur et sa part (les barres une à une sont réservées aux budgets)
 export function afficherRepartition() {
   for (const portee of ["perso", "commun"]) {
     const zone = document.getElementById("graphique-" + portee);
@@ -50,20 +50,21 @@ export function afficherRepartition() {
     const categoriesAutres = lignes.slice(5).map(l => l.categorie);
 
     zone.innerHTML = `
-      <div class="moyen">${centimesVersEuros(total)}</div>`
-      + parts.map(p => {
+      <div class="moyen">${centimesVersEuros(total)}</div>
+      <div class="repartition" aria-hidden="true">${parts.map((p, i) =>
+        `<i class="pt${i + 1}" style="flex-grow:${p.montant}"></i>`).join("")}</div>`
+      + parts.map((p, i) => {
         const autres = p.categorie === null;
         const pct = Math.max(1, Math.round(p.montant / total * 100));
         const avant = autres
           ? categoriesAutres.reduce((s, c) => s + (comp.parCategorie[c] || 0), 0)
           : (comp.parCategorie[p.categorie] || 0);
-        const nom = autres
-          ? `<span class="avec-icone">${icone("etiquette")}<span>Autres</span></span>` : etiquetteCategorie(p.categorie);
         return `
         <div class="part${autres ? "" : " cliquable"}"${autres ? "" : ` data-detail="${portee}:${echapper(p.categorie)}"`}>
-          <div class="budget-ligne">${nom}<span>${centimesVersEuros(p.montant)}</span></div>
-          <div class="jauge"><div class="jauge-remplie" data-pct="${pct}" style="width:${pct}%"></div></div>
-          ${phraseVariation(p.montant, avant, comp.total > 0)}
+          <i class="point pt${i + 1}"></i>
+          <div>${autres ? "Autres" : nomCategorie(p.categorie)}${phraseVariation(p.montant, avant, comp.total > 0)}</div>
+          <span class="part-pct">${pct} %</span>
+          <strong>${centimesVersEuros(p.montant)}</strong>
         </div>`;
       }).join("");
   }

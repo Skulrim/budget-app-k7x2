@@ -34,7 +34,8 @@ export const etat = {
   reglages: { moisMatelas: 3 },
   objectifs: [],
   misesDeCote: [],
-  badges: [],
+  badges: [], // plus utilisé : gardé pour relire les anciennes sauvegardes
+  pointsSemaine: [],
   bilansVus: [],
   plansEpargne: [],
   recurrentes: [],

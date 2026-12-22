@@ -60,6 +60,7 @@
   --s1: #0c7f9c; --s2: #f0a93d; --s3: #2fbf9b; --s4: #7a8cf0; --s5: #5aa0e0; --s6: #8aa4ad;
 }
 :root[data-theme="argente"] {
+  --sur-bloc-texte: #ffffff;
   color-scheme: light;
   --fond: #eceff3; --carte: #ffffff; --bord: #cfd5df; --piste: #dfe3ea; --texte: #1f2633; --discret: #596375;
   --accent: #4c5c78; --accent-clair: #e1e6ee; --accent-texte: #3f4e68; --texte-sur-accent: #ffffff;
@@ -84,6 +85,7 @@
   --s1: #7c8cff; --s2: #f2b14a; --s3: #4fd1c5; --s4: #b48cff; --s5: #6ec1ff; --s6: #8e98c0;
 }
 :root[data-theme="dore"] {
+  --sur-bloc-texte: #ffffff;
   color-scheme: dark;
   --fond: #14110a; --carte: #1f1a10; --bord: #43381d; --piste: #332a14; --texte: #f6eedb; --discret: #b5a77f;
   --accent: #d4a73a; --accent-clair: #2b2414; --accent-texte: #e8c15a; --texte-sur-accent: #1a1405;
@@ -92,6 +94,7 @@
   --s1: #d4a73a; --s2: #6fb7a8; --s3: #b8a1e6; --s4: #c8794a; --s5: #8fb4e8; --s6: #9a917a;
 }
 :root[data-theme="orargent"] {
+  --sur-bloc-texte: #ffffff;
   color-scheme: dark;
   --fond: #17171c; --carte: #212128; --bord: #42424d; --piste: #32323b; --texte: #f1f2f5; --discret: #a9acb8;
   --accent: #d9ae45; --accent-clair: #2c2b2c; --accent-texte: #ecc765; --texte-sur-accent: #17171c;
@@ -225,11 +228,12 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 #contenu-prevision .lien-action { margin-left: 8px; padding: 4px 10px; min-height: 0; }
 
 /* ===== Où part l'argent ===== */
-.part { padding: 11px 0; border-bottom: 1px solid var(--bord); }
-.part:last-child { border-bottom: none; }
-.part .jauge { margin: 8px 0 4px; }
-.part .variation { margin-left: 32px; }
-.part .jauge { margin-left: 32px; }
+.repartition { display: flex; gap: 2px; height: 30px; margin: 10px 0 8px; border-radius: 8px; overflow: hidden; }
+.repartition i { flex: 1 1 0; min-width: 4px; }
+.part { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 12px; align-items: center; padding: 8px 0; font-size: 15px; }
+.part .point { width: 12px; height: 12px; }
+.part-pct { font-size: 14px; color: var(--discret); font-variant-numeric: tabular-nums; }
+.part strong { min-width: 82px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ===== Courbes et histogramme ===== */
 .courbe { width: 100%; height: auto; display: block; margin-top: 12px; }
@@ -377,13 +381,23 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 /* ===== Prochains mois ===== */
 .mois-prevu { border-bottom: 1px solid var(--bord); }
 .mois-prevu[open] { padding-bottom: 12px; }
-.mois-prevu summary { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; cursor: pointer; list-style: none; }
+.mois-prevu summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; padding: 12px 0; cursor: pointer; list-style: none; }
 .mois-prevu summary::-webkit-details-marker { display: none; }
 .mois-prevu small { display: block; font-size: 13px; font-weight: 400; color: var(--discret); }
 .mois-prevu-nom { font-size: 15px; font-weight: 700; }
 .mois-prevu-reste { flex: none; text-align: right; font-family: var(--chiffres); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .mois-prevu .ligne { align-items: center; font-size: 14px; }
 .mois-prevu .ligne > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mois-barre { grid-column: 1 / -1; display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }
+.mois-barre i { flex: 1 1 0; min-width: 3px; }
+.mois-montants { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 13px; color: var(--discret); }
+.mois-montants b { font-weight: 600; color: var(--texte); font-variant-numeric: tabular-nums; }
+.mois-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--discret); }
+.mois-legende i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+.mois-barre .prises, .mois-legende .prises { background: var(--bord); }
+.mois-barre .ajout, .mois-legende .ajout { background: var(--s3); }
+.mois-barre .reste, .mois-legende .reste { background: var(--accent); }
+.mois-prevu.negatif .mois-barre .prises { background: var(--alerte); }
 .mois-prevu.negatif .mois-prevu-reste { color: var(--alerte-texte); }
 
 /* ===== Fenêtres ===== */
@@ -414,7 +428,71 @@ html:has(.panneau:not([hidden])), body:has(.panneau:not([hidden])) { overflow: h
   text-decoration: underline; text-underline-offset: 3px; padding: 10px 4px; cursor: pointer;
 }
 
-/* ===== Blocs repliables, badges ===== */
+/* Réponse après une saisie : le budget avance sous les yeux */
+#reponse-saisie {
+  position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 16px; right: 16px; z-index: 22;
+  max-width: 448px; margin: 0 auto; padding: 14px 16px; display: flex; gap: 12px; cursor: pointer; font-size: 15px;
+  border: var(--trait, 1px) solid var(--bord); border-radius: var(--rayon); background: var(--carte);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); animation: descendre 0.3s ease-out;
+}
+#reponse-saisie > div { flex: 1; min-width: 0; }
+#reponse-saisie b, #reponse-saisie span, #reponse-saisie small { display: block; }
+#reponse-saisie .ic-emoji { display: inline; }
+#reponse-saisie small { margin-top: 4px; font-size: 13px; color: var(--discret); }
+#reponse-saisie .jauge { height: 8px; border-radius: 4px; }
+#reponse-saisie .jauge-remplie { transition: width 0.9s cubic-bezier(0.2, 0.8, 0.3, 1); }
+#notif, #bandeau-annuler { animation: descendre 0.3s ease-out; }
+#notif.sortie, #bandeau-annuler.sortie, #reponse-saisie.sortie { animation: remonter 0.35s ease-in forwards; }
+@keyframes remonter { to { transform: translateY(-40px); opacity: 0; } }
+@keyframes disparaitre { to { opacity: 0; } }
+@keyframes descendre { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ===== Point de la semaine ===== */
+.point-semaine { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 18px; }
+.point-semaine b { display: block; font-size: 16px; }
+.point-semaine span { display: block; font-size: 14px; color: var(--discret); }
+.point-semaine .lien-action { flex: none; margin-top: 0; }
+.semaines { display: flex; gap: 6px; margin-top: 10px; }
+.semaines i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--bord); }
+.semaines .faite { background: var(--accent); border-color: var(--accent); }
+.semaines .pardonnee { background: var(--accent-clair); border-color: var(--accent); }
+.semaines .encours { border: 2px dashed var(--accent); }
+
+#fete {
+  position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+  padding: 24px; overflow: hidden; background: var(--bloc); color: var(--bloc-texte); animation: apparaitre 0.25s ease-out;
+}
+#fete.sortie { animation: disparaitre 0.35s ease-in forwards; }
+.fete-contenu { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 320px; }
+.fete-contenu h2 { margin: 28px 0 0; font-size: 28px; font-weight: 800; }
+.fete-contenu p { margin: 8px 0 0; font-size: 16px; color: var(--bloc-discret); }
+.fete-contenu .semaines { margin-top: 24px; }
+.fete-contenu .semaines i { border-color: var(--bloc-discret); }
+.fete-contenu .semaines .faite { background: var(--bloc-texte); border-color: var(--bloc-texte); }
+.fete-contenu .semaines .pardonnee { background: none; border-style: dotted; }
+.fete-contenu .semaines .faite:last-child { animation: grossir 0.5s 0.7s ease-out backwards; }
+.fete-contenu .lien-action.principal { margin-top: 32px; min-width: 180px; min-height: 48px; font-size: 16px; background: var(--bloc-texte); border-color: var(--bloc-texte); color: var(--sur-bloc-texte, var(--bloc)); }
+.fete-rond {
+  position: relative; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--plus); color: var(--plus-texte); animation: grossir 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.fete-rond svg { position: relative; width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.fete-rond path { stroke-dasharray: 1; animation: tracer 0.4s 0.3s ease-out backwards; }
+.confettis { position: absolute; inset: 0; }
+.confettis i {
+  position: absolute; left: 50%; top: 50%; width: 9px; height: 14px; margin: -7px 0 0 -4px; border-radius: 2px; opacity: 0;
+  animation: eclater 1.5s calc(0.25s + var(--d)) cubic-bezier(0.1, 0.8, 0.3, 1);
+}
+@keyframes apparaitre { from { opacity: 0; } }
+@keyframes grossir { from { transform: scale(0); } }
+@keyframes tracer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes eclater {
+  0% { transform: none; opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(var(--x), calc(var(--y) + 60px)) rotate(var(--r)); opacity: 0; }
+}
+
+/* ===== Blocs repliables ===== */
 .repliable { border-bottom: 1px solid var(--bord); }
 .repliable summary { cursor: pointer; padding: 15px 0; font-size: 16px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
 .repliable summary::-webkit-details-marker { display: none; }
@@ -426,15 +504,6 @@ html:has(.panneau:not([hidden])), body:has(.panneau:not([hidden])) { overflow: h
 .repliable[open] > summary { font-weight: 600; }
 .repliable[open] { padding-bottom: 20px; }
 .repliable.interne { margin-top: 16px; border-top: 1px solid var(--bord); border-bottom: none; }
-.details-badges { margin-top: 28px; border-top: 1px solid var(--bord); }
-.badges { margin-top: 8px; }
-.badge { display: flex; gap: 12px; padding: 11px 0; font-size: 14px; border-bottom: 1px solid var(--bord); color: var(--discret); }
-.badge:last-child { border-bottom: none; }
-.badge b { display: block; font-size: 15px; font-weight: 600; color: var(--texte); }
-.badge small { display: block; font-size: 13px; }
-.badge .ic { color: var(--accent-texte); }
-.badge.verrouille b, .badge.verrouille .ic { color: var(--discret); font-weight: 500; }
-
 /* ===== Réglages : deux groupes, « Au quotidien » puis « Avancé » ===== */
 #vue-reglages { display: flex; flex-direction: column; }
 #fermer-reglages { align-self: flex-start; }

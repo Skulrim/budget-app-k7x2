@@ -35,8 +35,8 @@ function afficherBilan(mois) {
       ? `<div class="texte-alerte">Plus gros dépassement : ${nomCategorie(b.pire.categorie)} ${b.pire.ecart > 0 ? "(+" + centimesVersEuros(b.pire.ecart) + ")" : "(plafond atteint pile)"}</div>`
       : `<div class="succes">Aucun plafond dépassé</div>`;
   }
-  if (b.badges.length > 0) {
-    html += `<div class="succes">Badges du mois : ${b.badges.join(", ")}</div>`;
+  if (b.points > 0) {
+    html += `<div class="ligne"><span>Points faits avec la banque</span><strong>${b.points}</strong></div>`;
   }
   html += `<div class="mu">Pense à exporter une sauvegarde de tes données.</div>`;
   zone.innerHTML = html;

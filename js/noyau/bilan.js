@@ -1,11 +1,11 @@
 // Calcul du bilan d'un mois (aucun affichage).
 
-import { BADGES } from "./badges.js";
 import { moisPrecedent } from "./dates.js";
 import { virementsVersLeMois } from "./epargne.js";
 import { etat } from "./etat.js";
 import { depenseDuMois, operationsDuMois } from "./operations.js";
 import { somme } from "./outils.js";
+import { datesDesPoints } from "./pointSemaine.js";
 
 export function calculerBilan(mois) {
   const ops = operationsDuMois(mois);
@@ -43,16 +43,12 @@ export function calculerBilan(mois) {
   const variation = depensesPrec > 0
     ? Math.round((depenses - depensesPrec) / depensesPrec * 100) : null;
 
-  const badges = etat.badges
-    .filter(x => x.date.startsWith(mois))
-    .map(x => BADGES.find(b => b.id === x.id))
-    .filter(Boolean)
-    .map(b => b.nom);
+  const points = datesDesPoints().filter(d => d.startsWith(mois)).length;
   const plans = etat.plansEpargne.filter(p =>
     etat.comptes.some(c => c.id === p.compteId && !c.archive));
   const plansTenus = plans.filter(p => virementsVersLeMois(p.compteId, mois) >= p.montant).length;
   const plansTotal = plans.length;
 
-  return { revenus, depenses, epargne, respectes, pire, variation, badges, plansTenus, plansTotal,
+  return { revenus, depenses, epargne, respectes, pire, variation, points, plansTenus, plansTotal,
            objectifs: somme(etat.misesDeCote.filter(m => m.date.startsWith(mois))) };
 }

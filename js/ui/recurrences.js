@@ -10,6 +10,7 @@ import { rafraichir } from "../rendu.js";
 import { montrerNotif, supprimerAvecAnnulation } from "./notifications.js";
 import { afficherFormulaire, edition, preparerSaisie } from "./saisie.js";
 import { dessinerRecurrence } from "./puces.js";
+import { repondreOperation, repondreVirement } from "./reponse.js";
 import { remplirChoixCategories, remplirChoixCategoriesRec } from "./selecteurs.js";
 
 export function afficherAValider() {
@@ -317,6 +318,7 @@ export function initRecurrences() {
       ouvrirRecurrence(r, mois);
       return;
     }
+    let repondre = null;
     if (act === "valider") {
       const date = dateEcheance(mois, r.jour);
       // Un récurrent « mois suivant » transmet sa marque à ce qu'il crée
@@ -326,16 +328,21 @@ export function initRecurrences() {
           ...nouvelEnregistrement("v"), depuisId: r.depuisId, versId: r.versId,
           montant: r.montant, date: date, note: r.note || "", ...suivant
         });
+        const nouveau = etat.virements[etat.virements.length - 1];
+        repondre = () => repondreVirement(nouveau);
       } else {
         etat.operations.push({
           ...nouvelEnregistrement("o"), compteId: r.compteId, sens: r.sens, montant: r.montant,
           date: date, categorie: r.categorie, note: r.note || "", ...suivant
         });
+        const nouvelle = etat.operations[etat.operations.length - 1];
+        repondre = () => repondreOperation(nouvelle);
       }
     }
     r.traites.push(mois);
     sauvegarder();
     rafraichir();
+    if (repondre) repondre();
   });
   document.getElementById("liste-recurrentes").addEventListener("click", (e) => {
     const aModifier = e.target.dataset.recEdit;

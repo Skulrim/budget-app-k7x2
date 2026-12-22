@@ -8,6 +8,7 @@ import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes } from "../noyau/outils.js";
 import { JOURS_RECHERCHE, comparerSolde, montantsDuTexte, mouvementsDuCompte, pointer, rapprocher } from "../noyau/pointage.js";
 import { afficherVue, retourner } from "./navigation.js";
+import { pointReussi } from "./pointSemaine.js";
 import { ouvrirSaisiePreremplie } from "./saisie.js";
 
 const MAX_LIGNES = 100;
@@ -36,6 +37,8 @@ function afficherComparaison() {
     return;
   }
   const c = comparerSolde(v.compteId, banque);
+  const compte = etat.comptes.find(x => x.id === v.compteId);
+  if (compte && compte.type === "courant" && (c.ecart === 0 || c.ecartSansAttente === 0)) pointReussi();
   if (c.ecart === 0) {
     zone.innerHTML = `<p class="verdict succes">Même solde que ta banque : tout est à jour.</p>`
       + (c.attente > 0 ? `<button type="button" class="lien-action principal" id="verif-tout-cocher">Tout marquer comme vérifié</button>` : "");
@@ -54,6 +57,7 @@ function afficherComparaison() {
   if (c.suspect) {
     html += `<div class="mu">« ${nomMouvement(c.suspect)} » du ${jourLisible(c.suspect.date).toLowerCase()} fait exactement ce montant : il n'est peut-être pas encore passé.</div>`;
   }
+  html += `<button type="button" class="lien-action" data-reglage="bloc-ajustement">Je ne trouve pas : ajuster le solde</button>`;
   zone.innerHTML = html;
 }
 

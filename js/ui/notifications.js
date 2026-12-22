@@ -2,15 +2,16 @@
 
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { rafraichirTout } from "../rendu.js";
+import { cacherEnDouceur, montrer } from "./animations.js";
 
 let minuterie = null;
 
 export function montrerNotif(texte) {
   const n = document.getElementById("notif");
   n.textContent = texte;
-  n.hidden = false;
+  montrer(n);
   clearTimeout(minuterie);
-  minuterie = setTimeout(() => { n.hidden = true; }, 4000);
+  minuterie = setTimeout(() => cacherEnDouceur(n), 4000);
 }
 
 let annulation = null;
@@ -24,13 +25,14 @@ export function supprimerAvecAnnulation(texte, action) {
   rafraichirTout();
   annulation = { avant: avant, apres: JSON.stringify(etat) };
   document.getElementById("texte-annuler").textContent = texte;
-  document.getElementById("bandeau-annuler").hidden = false;
+  cacherEnDouceur(document.getElementById("reponse-saisie")); // même place à l'écran
+  montrer(document.getElementById("bandeau-annuler"));
   clearTimeout(minuterieAnnulation);
   minuterieAnnulation = setTimeout(fermerBandeauAnnulation, 6000);
 }
 
 function fermerBandeauAnnulation() {
-  document.getElementById("bandeau-annuler").hidden = true;
+  cacherEnDouceur(document.getElementById("bandeau-annuler"));
   annulation = null;
 }
 

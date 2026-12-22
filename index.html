@@ -42,6 +42,7 @@
 
       <div id="onglet-aujourdhui" class="onglet-accueil">
         <section id="carte-a-valider"></section>
+        <section id="carte-point"></section>
         <section id="carte-rappels"></section>
         <section id="carte-patrimoine"></section>
         <h2>Ce qu'il restera fin de mois</h2>
@@ -63,11 +64,6 @@
       <div id="onglet-comptes" class="onglet-accueil" hidden>
         <h2>Mes comptes</h2>
         <section id="liste-comptes"></section>
-        <details class="repliable details-badges">
-          <summary>Séries et badges</summary>
-          <section id="carte-series" class="patrimoine"></section>
-          <section id="liste-badges" class="badges"></section>
-        </details>
       </div>
     </section>
 
@@ -208,9 +204,9 @@
     <button type="button" data-portee-prochains="commun">Commun</button>
   </div>
   <h2>Ce qu'il restera en fin de mois</h2>
+  <p class="mu">Chaque mois repart de zéro. Les dépenses imprévues ne sont pas comptées.</p>
   <section id="prochains-liste"></section>
   <button id="prochains-plus" type="button" class="lien-action">Voir 12 mois</button>
-  <p class="mu">Compte tes récurrents, et tes budgets jusqu'à leur plafond. Une dépense sans budget ni récurrent n'est pas prévue.</p>
   <h2>Et si j'ajoutais…</h2>
   <section id="hypotheses"></section>
   <div class="saisie">
@@ -574,6 +570,8 @@
     </div>
   </div>
   <div id="notif" hidden></div>
+  <div id="reponse-saisie" role="status" hidden></div>
+  <div id="fete" hidden></div>
     <div id="bandeau-annuler" hidden>
     <span id="texte-annuler"></span>
     <button id="bouton-annuler" type="button">Annuler</button>

@@ -1,4 +1,4 @@
-// Fait « compter » les montants marqués data-montant, de leur ancienne valeur à la nouvelle.
+// Montants qui « comptent » de leur ancienne valeur à la nouvelle, et disparition en douceur des messages.
 
 import { htmlMontant } from "../noyau/outils.js";
 
@@ -24,4 +24,23 @@ export function animerMontants() {
     };
     enCours.set(cle, requestAnimationFrame(image));
   }
+}
+
+const DUREE_SORTIE = 350; // comme l'animation .sortie de style.css
+const sorties = new Map(); // élément -> minuterie de disparition
+
+export function montrer(element) {
+  clearTimeout(sorties.get(element));
+  element.classList.remove("sortie");
+  element.hidden = false;
+}
+
+// Joue l'animation de sortie, puis cache l'élément
+export function cacherEnDouceur(element) {
+  if (element.hidden || element.classList.contains("sortie")) return;
+  element.classList.add("sortie");
+  sorties.set(element, setTimeout(() => {
+    element.hidden = true;
+    element.classList.remove("sortie");
+  }, DUREE_SORTIE));
 }

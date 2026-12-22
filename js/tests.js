@@ -9,9 +9,12 @@ import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones
 import { depensesMensuelles } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
 import { comparerSolde, montantsDuTexte, mouvementsDuCompte, pointer, rapprocher } from "./noyau/pointage.js";
+import { enregistrerPoint, serieDePoints } from "./noyau/pointSemaine.js";
 import { calculerPrevision } from "./noyau/prevision.js";
+import { recurrentsAVenir } from "./noyau/previsionBudgets.js";
 import { projeter } from "./noyau/projection.js";
 import { prochaineEcheance, provisions } from "./noyau/recurrences.js";
+import { reponseOperation, reponseVirement } from "./noyau/reponse.js";
 import { enregistrementValide } from "./noyau/validation.js";
 
 const resultats = [];
@@ -318,6 +321,7 @@ test("Comparaison du solde, mouvement en attente, montant modifié", () => {
   etat.virements = [vir("v1", "cperso", "ccommun", 1000, "2026-12-11")];
   egal(comparerSolde("cperso", 97800).ecart, 0);
   egal(comparerSolde("cperso", 98500).suspect.donnee.id, "o2");
+  egal(comparerSolde("cperso", 100000).ecartSansAttente, null, "rien de coché");
   for (const m of mouvementsDuCompte("cperso")) if (m.donnee.id !== "o2") pointer(m, true);
   egal(comparerSolde("cperso", 98500).ecartSansAttente, 0);
   egal(mouvementsDuCompte("ccommun")[0].pointe, false, "chaque côté du virement se vérifie à part");
@@ -337,25 +341,68 @@ test("Récurrents, fréquence et budget sans double compte", () => {
   egal(p[0].reste, calculerPrevision("perso", "2026-12-20").prevu);
   egal(p[0].reste, 96000);
   egal(p.map(m => m.mois), ["2026-12", "2027-01", "2027-02", "2027-03"]);
-  egal([p[1].entrees, p[1].sorties, p[1].reste], [50000, 4000, 142000]);
+  egal([p[1].entrees, p[1].sorties, p[1].reste], [50000, 4000, 46000]);
   egal(p[3].sorties, 7000, "trimestriel, plus gros que le budget");
 });
 test("Salaire « pour le mois suivant » compté une seule fois", () => {
   repartir();
   etat.recurrentes = [recu("r1", { sens: "revenu", montant: 50000, jour: 28, pourMoisSuivant: true })];
   const avant = projeter("perso", 2, [], "2026-12-20");
-  egal(avant.map(m => m.reste), [100000, 150000, 200000]);
+  egal(avant.map(m => m.reste), [100000, 50000, 50000]);
   etat.recurrentes[0].traites = ["2026-12"];
   etat.operations = [{ ...op("o1", "cperso", "revenu", 50000, "2026-12-28"), pourMoisSuivant: true }];
-  egal(projeter("perso", 2, [], "2026-12-29").map(m => m.reste), [100000, 150000, 200000]);
+  egal(projeter("perso", 2, [], "2026-12-29").map(m => m.reste), [100000, 50000, 50000]);
 });
-test("Virement vers le commun et hypothèses", () => {
+test("Chaque mois repart de zéro, virement vers le commun et hypothèses", () => {
   repartir();
   etat.recurrentes = [recu("r1", { type: "virement", depuisId: "cperso", versId: "ccommun", montant: 2000, debut: "2027-01" })];
   const h = [{ nom: "Sport", sens: "depense", montant: 3000, frequence: 1, debut: "2027-02" },
     { nom: "Vélo", sens: "depense", montant: 10000, frequence: 0, debut: "2027-01" }];
-  egal(projeter("perso", 2, h, "2026-12-20").map(m => m.reste), [100000, 88000, 83000]);
-  egal(projeter("commun", 2, [], "2026-12-20").map(m => m.reste), [50000, 52000, 54000]);
+  egal(projeter("perso", 2, h, "2026-12-20").map(m => m.reste), [100000, -12000, -5000]);
+  egal(projeter("commun", 2, [], "2026-12-20").map(m => m.reste), [50000, 2000, 2000]);
+});
+
+test("Budget : seuls les récurrents du mois pas encore validés restent à venir", () => {
+  repartir();
+  const b = { portee: "perso", categorie: "autre", montant: 4000, modifieLe: 1 };
+  etat.recurrentes = [recu("r1", {}), recu("r2", { montant: 500, traites: ["2026-12"] }), recu("r3", { categorie: "loisirs" }),
+    recu("r4", { debut: "2027-01" })];
+  egal(recurrentsAVenir(b, "2026-12-20"), 1000);
+});
+
+section("Point de la semaine et réponse après saisie");
+test("Série : une par semaine, semaine en cours en attente", () => {
+  etat.pointsSemaine = [];
+  egal([enregistrerPoint("2026-12-01"), enregistrerPoint("2026-12-06"), enregistrerPoint("2026-12-07"), enregistrerPoint("2026-12-20")],
+    [true, false, true, true]);
+  egal([serieDePoints("2026-12-20").nombre, serieDePoints("2026-12-20").faite], [3, true]);
+  egal([serieDePoints("2026-12-22").nombre, serieDePoints("2026-12-22").faite], [3, false]);
+});
+test("Série : un oubli pardonné, deux de suite ou trop proches la cassent", () => {
+  etat.pointsSemaine = ["2026-11-24", "2026-12-08", "2026-12-15"];
+  egal([serieDePoints("2026-12-16").nombre, serieDePoints("2026-12-16").semaines.slice(-4)], [3, ["faite", "pardonnee", "faite", "faite"]]);
+  etat.pointsSemaine = ["2026-12-01", "2026-12-08"];
+  egal([serieDePoints("2026-12-22").nombre, serieDePoints("2026-12-22").dernierOubliee], [2, true]);
+  egal([serieDePoints("2026-12-29").nombre, serieDePoints("2026-12-29").record], [0, 2]);
+  etat.pointsSemaine = ["2026-11-24", "2026-12-08", "2026-12-22"];
+  egal(serieDePoints("2026-12-22").nombre, 2, "oublis trop proches");
+});
+test("Réponse : budget qui avance, dépassement, autre mois, virement", () => {
+  repartir();
+  etat.budgets = [{ portee: "perso", categorie: "restaurants", montant: 8000, modifieLe: 1 }];
+  etat.operations = [op("o1", "cperso", "depense", 4000, "2026-12-10", "restaurants")];
+  const ajouter = (id, montant, date = "2026-12-22") => {
+    const o = op(id, "cperso", "depense", montant, date, "restaurants");
+    etat.operations.push(o);
+    return reponseOperation(o, "2026-12-22");
+  };
+  const r = ajouter("o2", 2000);
+  egal([r.jauge, r.alerte], [{ avant: 50, apres: 75 }, false]);
+  vrai(r.texte.includes("20,00") && r.texte.includes("9 jours"), r.texte);
+  vrai(ajouter("o3", 3000).alerte, "plafond dépassé");
+  egal(ajouter("o4", 100, "2026-11-30").jauge, null);
+  etat.virements = [vir("v1", "cperso", "clivret", 1000, "2026-12-22")];
+  vrai(reponseVirement(etat.virements[0]).titre.includes("Livret"));
 });
 
 // ===== Affichage =====

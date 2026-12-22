@@ -1,27 +1,26 @@
-// Écran des budgets : jauges, prévision de fin de mois par budget, création et retrait.
+// Écran des budgets : jauges, reste du mois, création et retrait.
 
 import { etiquetteCategorie } from "../noyau/categories.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
 import { SEUIL_ALERTE, depenseDuMois } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, eurosVersCentimes } from "../noyau/outils.js";
-import { JOUR_MIN_PREVISION, previsionBudget } from "../noyau/previsionBudgets.js";
+import { recurrentsAVenir } from "../noyau/previsionBudgets.js";
 import { rafraichir } from "../rendu.js";
 import { cliquerBudget } from "./mouvements.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
 
-// Ligne « fin de mois » d'une carte de budget
-function textePrevision(b) {
-  const { prevision, mode } = previsionBudget(b);
-  if (prevision === null) {
-    return `<small class="variation">Prévision à partir du ${JOUR_MIN_PREVISION}</small>`;
+// Une seule ligne sous la jauge : { texte, classe }. Que des montants certains, pas d'estimation.
+function etatBudget(b, depense) {
+  const reste = b.montant - depense;
+  const aVenir = recurrentsAVenir(b);
+  if (reste < 0) return { texte: "Plafond dépassé de " + centimesVersEuros(-reste), classe: "texte-alerte" };
+  if (aVenir > reste) {
+    return { texte: `Il reste ${centimesVersEuros(reste)}, mais ${centimesVersEuros(aVenir)} de récurrents à venir`, classe: "texte-alerte" };
   }
-  if (prevision === 0) return "";
-  const debut = mode === "recurrent" ? "Fin de mois, récurrents inclus : " : "À ce rythme, fin de mois : ";
-  if (prevision > b.montant) {
-    return `<small class="variation hausse">${debut}${centimesVersEuros(prevision)}, soit un dépassement de ${centimesVersEuros(prevision - b.montant)}</small>`;
-  }
-  return `<small class="variation">${debut}${centimesVersEuros(prevision)}</small>`;
+  if (reste === 0) return { texte: "Plafond atteint, sans le dépasser", classe: "succes" };
+  return { texte: "Il reste " + centimesVersEuros(reste)
+    + (aVenir > 0 ? `, dont ${centimesVersEuros(aVenir)} de récurrents à venir` : ""), classe: "variation" };
 }
 
 export function afficherBudgets() {
@@ -32,18 +31,9 @@ export function afficherBudgets() {
       const depense = depenseDuMois(b.portee, b.categorie);
       const ratio = depense / b.montant;
       const pct = Math.min(100, Math.round(ratio * 100));
-      // Rouge seulement si on dépasse. Pile au plafond = réussi. Proche = simple avertissement discret.
-      let classeJauge = "", classeTexte = "", texte = "";
-      if (depense > b.montant) {
-        classeJauge = "alerte"; classeTexte = "texte-alerte";
-        texte = "Plafond dépassé de " + centimesVersEuros(depense - b.montant);
-      } else if (depense === b.montant) {
-        classeTexte = "succes";
-        texte = "Plafond atteint, sans le dépasser";
-      } else if (ratio >= SEUIL_ALERTE) {
-        classeJauge = "proche"; classeTexte = "variation";
-        texte = "Presque au plafond";
-      }
+      // Rouge seulement si on dépasse, orange si on approche
+      const classeJauge = depense > b.montant ? "alerte" : depense < b.montant && ratio >= SEUIL_ALERTE ? "proche" : "";
+      const ligne = etatBudget(b, depense);
       zone.innerHTML += `
                 <div class="budget cliquable" data-detail="${b.portee}:${echapper(b.categorie)}">
           <div class="budget-ligne">
@@ -55,8 +45,7 @@ export function afficherBudgets() {
           <div class="jauge">
             <div class="jauge-remplie ${classeJauge}" data-pct="${pct}" style="width:${pct}%"></div>
           </div>
-          ${texte ? `<small class="${classeTexte}">${texte}</small>` : ""}
-          ${textePrevision(b)}
+          <small class="${ligne.classe}">${ligne.texte}</small>
         </div>`;
     }
     if (zone.innerHTML === "") {
