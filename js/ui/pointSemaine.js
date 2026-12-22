@@ -2,6 +2,9 @@
 
 import { comptesActifs, porteeDuCompte } from "../noyau/comptes.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
+import { aujourdhui, debutSemaine, quandLisible } from "../noyau/dates.js";
+import { dernierControle } from "../noyau/pointage.js";
+import { echapper } from "../noyau/outils.js";
 import { enregistrerPoint, serieDePoints } from "../noyau/pointSemaine.js";
 import { cacherEnDouceur, montrer } from "./animations.js";
 
@@ -37,9 +40,13 @@ export function afficherPointSemaine() {
       : "Compare ton solde avec ta banque, ça prend 2 minutes.";
   }
   const portee = courants.some(c => porteeDuCompte(c.id) === "perso") ? "perso" : "commun";
+  // Le commun déjà vérifié cette semaine, par l'un ou par l'autre
+  const commun = courants.filter(c => porteeDuCompte(c.id) === "commun" && dernierControle(c.id)
+    && debutSemaine(dernierControle(c.id)) === debutSemaine(aujourdhui()))
+    .map(c => `<span>${echapper(c.nom)} vérifié ${quandLisible(dernierControle(c.id))}</span>`).join("");
   zone.innerHTML = `
     <div class="point-semaine">
-      <div><b>${titre}</b><span>${texte}</span>${s.nombre > 0 || s.record > 0 ? points(s) : ""}</div>
+      <div><b>${titre}</b><span>${texte}</span>${commun}${s.nombre > 0 || s.record > 0 ? points(s) : ""}</div>
       ${s.faite ? "" : `<button type="button" class="lien-action principal" data-verifier="${portee}">Faire le point</button>`}
     </div>`;
 }

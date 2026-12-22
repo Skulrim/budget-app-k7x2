@@ -106,7 +106,10 @@ const REGLES = {
   budgets: x => estPortee(x.portee) && estIdCategorie(x.categorie) && estMontant(x.montant),
   exclusions: x => estMois(x.mois) && estPortee(x.portee) && typeof x.cle === "string"
     && /^(r:[a-z][a-z0-9]+|b:(perso|commun):[a-z0-9-]+)$/.test(x.cle)
-    && x.id === "x" + x.mois + "_" + x.cle
+    && x.id === "x" + x.mois + "_" + x.cle,
+  coches: x => estId(x.compteId) && estId(x.cible) && estEntier(x.montant)
+    && x.id === x.compteId + "_" + x.cible,
+  controles: x => estId(x.compteId) && estDate(x.date) && x.id === "v_" + x.compteId
 };
 
 // true si cet enregistrement de la liste `liste` peut entrer dans l'état local

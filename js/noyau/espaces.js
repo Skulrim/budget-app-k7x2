@@ -25,6 +25,8 @@ export function espaceDe(liste, x, communs) {
     case "operations":
     case "valorisations":
     case "ajustements":
+    case "coches":
+    case "controles":
     case "plansEpargne": return communs.has(x.compteId) ? "commun" : "perso";
     case "virements": return espaceVirement(x.depuisId, x.versId, communs);
     case "recurrentes":

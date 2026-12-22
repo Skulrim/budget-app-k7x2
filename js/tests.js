@@ -3,12 +3,12 @@
 
 import { calculerSolde, porteeDuCompte, valeurPlacementAu } from "./noyau/comptes.js";
 import { ajouterMois, ecartMois, jourLisible, moisCourant, moisDecale } from "./noyau/dates.js";
-import { cleDe, etat, sauvegarder } from "./noyau/etat.js";
+import { cleDe, etat, migrerCreeLe, sauvegarder } from "./noyau/etat.js";
 import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
 import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones.js";
 import { depensesMensuelles } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
-import { comparerSolde, montantsDuTexte, mouvementsDuCompte, pointer, rapprocher } from "./noyau/pointage.js";
+import { comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pointer, rapprocher } from "./noyau/pointage.js";
 import { enregistrerPoint, serieDePoints } from "./noyau/pointSemaine.js";
 import { calculerPrevision } from "./noyau/prevision.js";
 import { recurrentsAVenir } from "./noyau/previsionBudgets.js";
@@ -47,7 +47,8 @@ const LISTES = ["comptes", "operations", "virements", "valorisations", "recurren
   "objectifs", "misesDeCote", "plansEpargne", "ajustements", "suppressions", "exclusions"];
 function repartir() {
   for (const l of LISTES) etat[l] = [];
-  etat.pointages = {};
+  etat.coches = [];
+  etat.controles = [];
   etat.comptes = [
     { id: "cperso", nom: "Courant", type: "courant", proprietaire: "perso", soldeDepart: 100000, verseDepart: 0, creeLe: 1, modifieLe: 1 },
     { id: "ccommun", nom: "Commun", type: "courant", proprietaire: "commun", soldeDepart: 50000, verseDepart: 0, creeLe: 1, modifieLe: 1 },
@@ -295,6 +296,41 @@ test("Déplacement reçu d'un autre de mes appareils : pas de nouvelle demande d
 });
 test("Clé d'un budget = portée:catégorie", () => {
   egal(cleDe("budgets", { portee: "perso", categorie: "loisirs" }), "perso:loisirs");
+});
+
+test("Coche du commun : partagée, décochée aussi ; coche perso : jamais dans le commun", () => {
+  const ops = () => [op("oc1", "ccommun", "depense", 2000, "2026-12-01"), op("oc2", "cperso", "depense", 2000, "2026-12-01")];
+  const envois = () => documentsAEnvoyer(0, "commun", { uid: "abc123", prenom: "Membre" }).filter(d => d.liste === "coches" || d.liste === "controles");
+  repartir();
+  etat.operations = ops();
+  sauvegarder();
+  pointer(mouvementsDuCompte("ccommun")[0], true);
+  pointer(mouvementsDuCompte("cperso")[0], true);
+  noterControle("ccommun", "2026-12-22");
+  noterControle("cperso", "2026-12-22");
+  const date = etat.operations[0].modifieLe;
+  sauvegarder();
+  egal(etat.operations[0].modifieLe, date, "l'opération n'est pas modifiée");
+  const coche = envois();
+  egal(coche.map(d => d.cle), ["ccommun_oc1", "v_ccommun"]);
+  pointer(mouvementsDuCompte("ccommun")[0], false);
+  sauvegarder();
+  const decoche = envois().find(d => d.supprime);
+  // L'autre téléphone
+  repartir();
+  etat.operations = ops();
+  for (const d of coche) vrai(fusionnerDistant(d), "coche reçue");
+  egal([mouvementsDuCompte("ccommun")[0].pointe, mouvementsDuCompte("cperso")[0].pointe, dernierControle("ccommun")], [true, false, "2026-12-22"]);
+  vrai(fusionnerDistant({ ...decoche, modifieLe: decoche.modifieLe + 1 }), "décochée");
+  egal(mouvementsDuCompte("ccommun")[0].pointe, false);
+});
+test("Anciennes coches de l'appareil : reprises une seule fois", () => {
+  repartir();
+  etat.operations = [op("oa1", "ccommun", "depense", 2000, "2026-12-01")];
+  etat.pointages = { "ccommun:oa1": -2000, "ccommun:disparu": -100 };
+  vrai(migrerCreeLe(), "changement signalé");
+  egal([etat.coches.length, etat.pointages, mouvementsDuCompte("ccommun")[0].pointe], [1, undefined, true]);
+  vrai(enregistrementValide("coches", etat.coches[0]), "format accepté par la synchro");
 });
 
 section("Vérification avec la banque");

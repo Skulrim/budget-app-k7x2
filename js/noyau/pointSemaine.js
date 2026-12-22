@@ -1,5 +1,5 @@
 // Le point de la semaine : une vérification réussie avec la banque par semaine, et la série de semaines à jour.
-// etat.pointsSemaine garde les dates des points réussis. Comme les coches, elles restent sur cet appareil.
+// etat.pointsSemaine garde les dates des points réussis. Elles restent sur cet appareil : chacun a sa série.
 
 import { aujourdhui, debutSemaine } from "./dates.js";
 import { etat } from "./etat.js";

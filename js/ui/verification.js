@@ -2,11 +2,11 @@
 
 import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
 import { calculerSolde, comptesActifs, estPlacement, porteeDuCompte } from "../noyau/comptes.js";
-import { jourLisible } from "../noyau/dates.js";
+import { jourLisible, quandLisible } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes } from "../noyau/outils.js";
-import { JOURS_RECHERCHE, comparerSolde, montantsDuTexte, mouvementsDuCompte, pointer, rapprocher } from "../noyau/pointage.js";
+import { JOURS_RECHERCHE, comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pointer, rapprocher } from "../noyau/pointage.js";
 import { afficherVue, retourner } from "./navigation.js";
 import { pointReussi } from "./pointSemaine.js";
 import { ouvrirSaisiePreremplie } from "./saisie.js";
@@ -28,17 +28,33 @@ function pluriel(n, mot) {
   return n + " " + mot.split(" ").map(m => n > 1 ? m + "s" : m).join(" ");
 }
 
+// Perso et Commun, sous le bouton de vérification : « Compte commun vérifié mardi 22 décembre »
+export function afficherControles() {
+  for (const portee of ["perso", "commun"]) {
+    $("controles-" + portee).innerHTML = comptesActifs()
+      .filter(c => c.type === "courant" && porteeDuCompte(c.id) === portee && dernierControle(c.id))
+      .map(c => `<div class="mu">${echapper(c.nom)} vérifié ${quandLisible(dernierControle(c.id))}</div>`).join("");
+  }
+}
+
 function afficherComparaison() {
   const zone = $("verif-resultat");
   const texte = $("verif-solde").value.trim();
   const banque = eurosVersCentimes(texte);
   if (texte === "" || isNaN(banque)) {
-    zone.innerHTML = `<div class="mu">Dans l'appli : ${centimesVersEuros(calculerSolde(v.compteId))}</div>`;
+    zone.innerHTML = `<div class="mu">Dans l'appli : ${centimesVersEuros(calculerSolde(v.compteId))}</div>`
+      + (dernierControle(v.compteId) ? `<div class="mu">Vérifié ${quandLisible(dernierControle(v.compteId))}</div>` : "");
     return;
   }
   const c = comparerSolde(v.compteId, banque);
   const compte = etat.comptes.find(x => x.id === v.compteId);
-  if (compte && compte.type === "courant" && (c.ecart === 0 || c.ecartSansAttente === 0)) pointReussi();
+  if (compte && (c.ecart === 0 || c.ecartSansAttente === 0)) {
+    if (noterControle(v.compteId)) {
+      sauvegarder();
+      afficherControles();
+    }
+    if (compte.type === "courant") pointReussi();
+  }
   if (c.ecart === 0) {
     zone.innerHTML = `<p class="verdict succes">Même solde que ta banque : tout est à jour.</p>`
       + (c.attente > 0 ? `<button type="button" class="lien-action principal" id="verif-tout-cocher">Tout marquer comme vérifié</button>` : "");
@@ -104,6 +120,7 @@ function afficherListe() {
 }
 
 export function afficherVerification() {
+  afficherControles();
   if ($("vue-verification").hidden) return;
   // Un montant absent vient d'être ajouté : il est coché tout de suite et quitte la liste
   if (v.absents.length > 0) {

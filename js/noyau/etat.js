@@ -42,7 +42,9 @@ export const etat = {
   virements: [],
   valorisations: [],
   ajustements: [],
-  suppressions: []
+  suppressions: [],
+  coches: [],    // mouvements vus à la banque (voir pointage.js)
+  controles: []  // dernière vérification réussie de chaque compte
 };
 
 const CLE = "budget-etat-v1";
@@ -184,6 +186,23 @@ export function migrerCreeLe() {
     x.portee = porteeExclusion(x.cle);
     modifie = true;
   }
+  // Coches de la vérification avec la banque : avant, un objet { "compte:mouvement": montant } propre
+  // à l'appareil ; maintenant, un enregistrement par coche, synchronisé comme le reste.
+  for (const liste of LISTES_RECENTES) if (!Array.isArray(etat[liste])) etat[liste] = [];
+  if (etat.pointages && typeof etat.pointages === "object") {
+    for (const [cle, montant] of Object.entries(etat.pointages)) {
+      const [compteId, cible] = cle.split(":");
+      const id = compteId + "_" + cible;
+      if (!Number.isInteger(montant) || etat.coches.some(x => x.id === id)) continue;
+      // Mouvement supprimé ou déplacé depuis : la coche ne sert plus
+      if (![...etat.operations, ...etat.virements].some(x => x.id === cible)) continue;
+      etat.coches.push({ id, creeLe: horloge(), compteId, cible, montant });
+    }
+  }
+  if (etat.pointages !== undefined) {
+    delete etat.pointages;
+    modifie = true;
+  }
   // Une seule fois par appareil : les opérations et virements déjà validés depuis un récurrent
   // « mois suivant » (tous les mois validés) reçoivent la marque pourMoisSuivant. Les nouveaux la
   // reçoivent à la validation. La date de modification est mise à jour pour que la marque
@@ -216,7 +235,10 @@ export function migrerCreeLe() {
 // sache qu'il faut supprimer aussi (au lieu de ressusciter la donnée).
 // Tout passe par sauvegarder() : aucun autre module n'a besoin d'être modifié.
 
-export const LISTES_SUIVIES = [...LISTES_AVEC_ID, "categories", "budgets", "exclusions"];
+// Listes arrivées après les premières versions : un appareil resté sur une ancienne version les a
+// ignorées à la réception, il doit donc les relire une fois mis à jour (voir synchro/cloud.js).
+export const LISTES_RECENTES = ["coches", "controles"];
+export const LISTES_SUIVIES = [...LISTES_AVEC_ID, "categories", "budgets", "exclusions", ...LISTES_RECENTES];
 const AGE_MAX_SUPPRESSION = 180 * 24 * 3600 * 1000;
 
 // Heure de référence des dates de modification. « Le plus récent gagne » compare des heures

@@ -6,13 +6,14 @@
 // Le SDK est chargé à la demande : hors connexion, l'appli reste entièrement utilisable.
 
 import { appliquerAdoption, nombreCommunLocal, planAdoption } from "../noyau/adoption.js";
-import { definirDecalageHorloge, definirRepereEnvoi, espaceConnu, horloge, referencesParEspace, sauvegarder, surSauvegarde } from "../noyau/etat.js";
+import { LISTES_RECENTES, definirDecalageHorloge, definirRepereEnvoi, espaceConnu, horloge, referencesParEspace, sauvegarder, surSauvegarde } from "../noyau/etat.js";
 import { documentsAEnvoyer, fusionnerDistant, refDoc } from "../noyau/fusion.js";
 import { BASE_SDK, obtenirApplication } from "./auth.js";
 
 const CLE_META = "budget-sync-v1";
 const MARGE_LECTURE = 5 * 60 * 1000;
 const TAILLE_LOT = 400;
+const VERSION_LISTES = LISTES_RECENTES.join(","); // change quand une nouvelle liste est synchronisée
 
 const TEXTE_REFERENCE = "Espace commun : aucune donnée partagée n'existe encore.\n\n"
   + "Les données du compte commun de ce téléphone (comptes, opérations, budgets, catégories et récurrents du commun) "
@@ -126,7 +127,7 @@ function statutCanal(nom, code) {
 
 function nouveauCanal() {
   return { arreter: null, dejaPousse: new Map(), premier: false, minuterie: null,
-           enCours: false, aRepousser: false, statut: "synchro" };
+           enCours: false, aRepousser: false, statut: "synchro", dejaLu: 0 };
 }
 
 function arreterCanal(nom) {
@@ -195,7 +196,13 @@ export async function demarrerCloud(utilisateur, mesRappels) {
 
 function demarrerCanal(nom) {
   canaux[nom] = nouveauCanal();
-  const depuis = Math.max(0, (lireMeta()[nom].dernierPull || 0) - MARGE_LECTURE);
+  const m = lireMeta()[nom];
+  let depuis = Math.max(0, (m.dernierPull || 0) - MARGE_LECTURE);
+  // Appareil tout juste mis à jour : on relit tout une fois, mais seulement pour les nouvelles listes
+  if (m.listes !== VERSION_LISTES && depuis > 0) {
+    canaux[nom].dejaLu = depuis;
+    depuis = 0;
+  }
   const requete = fs.query(fs.collection(bd, ...chemin(nom)),
     fs.where("maj", ">", fs.Timestamp.fromMillis(depuis)));
   canaux[nom].arreter = fs.onSnapshot(requete,
@@ -248,7 +255,9 @@ function traiterSnapshot(nom, snap) {
   snap.docChanges().forEach((ch) => {
     if (ch.type === "removed" || ch.doc.metadata.hasPendingWrites) return;
     const d = ch.doc.data();
-    if (d.maj && d.maj.toMillis) max = Math.max(max, d.maj.toMillis());
+    const maj = d.maj && d.maj.toMillis ? d.maj.toMillis() : null;
+    if (maj !== null) max = Math.max(max, maj);
+    if (maj !== null && maj <= canal.dejaLu && !LISTES_RECENTES.includes(d.liste)) return; // déjà traité avant la mise à jour
     docs.push({ liste: d.liste, cle: d.cle, data: d.data || null,
                 supprime: d.supprime === true, modifieLe: d.modifieLe });
   });
@@ -267,7 +276,8 @@ function traiterSnapshot(nom, snap) {
     if (ignorer(nom, doc)) continue;
     if (fusionnerDistant(doc)) change = true;
   }
-  majMeta(nom, { dernierPull: max });
+  // Une réponse venue du cache (hors ligne) ne compte pas comme une relecture complète
+  majMeta(nom, snap.metadata.fromCache ? { dernierPull: max } : { dernierPull: max, listes: VERSION_LISTES });
   if (change) {
     sauvegarder();
     // Une erreur d'affichage ne doit jamais bloquer la synchro (démarrage du commun, envois)

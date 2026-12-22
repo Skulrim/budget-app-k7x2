@@ -1,5 +1,6 @@
 // Vérification avec la banque : quels mouvements d'un compte ont été vus sur le relevé ? (aucun affichage)
-// Les coches restent sur cet appareil (etat.pointages n'est pas synchronisé) : chacun vérifie de son côté.
+// Une coche est un enregistrement à part (etat.coches) : celles d'un compte commun sont partagées, celles
+// d'un compte perso restent privées, et cocher ne touche jamais au mouvement lui-même.
 // Une coche retient le montant vérifié : si le montant change ensuite, le mouvement est à revérifier.
 
 import { calculerSolde } from "./comptes.js";
@@ -9,19 +10,18 @@ import { eurosVersCentimes } from "./outils.js";
 
 export const JOURS_RECHERCHE = 45; // un montant de la banque est cherché dans les mouvements récents
 
-function table() {
-  const t = etat.pointages;
-  if (!t || typeof t !== "object" || Array.isArray(t)) etat.pointages = {};
-  return etat.pointages;
+function listeDe(nom) {
+  if (!Array.isArray(etat[nom])) etat[nom] = [];
+  return etat[nom];
 }
 
 // Mouvements d'un compte, du plus récent au plus ancien. montant est signé : − ce qui sort, + ce qui entre.
 export function mouvementsDuCompte(compteId) {
-  const t = table();
+  const montants = new Map(listeDe("coches").map(x => [x.id, x.montant]));
   const liste = [];
   const ajouter = (type, x, montant) => liste.push({
-    cle: compteId + ":" + x.id, type, donnee: x, date: x.date, creeLe: x.creeLe || 0, montant,
-    pointe: t[compteId + ":" + x.id] === montant
+    cle: compteId + "_" + x.id, compteId, type, donnee: x, date: x.date, creeLe: x.creeLe || 0, montant,
+    pointe: montants.get(compteId + "_" + x.id) === montant
   });
   for (const o of etat.operations) {
     if (o.compteId === compteId) ajouter("op", o, o.sens === "revenu" ? o.montant : -o.montant);
@@ -34,8 +34,32 @@ export function mouvementsDuCompte(compteId) {
 }
 
 export function pointer(mouvement, oui) {
-  if (oui) table()[mouvement.cle] = mouvement.montant;
-  else delete table()[mouvement.cle];
+  const coches = listeDe("coches");
+  const i = coches.findIndex(x => x.id === mouvement.cle);
+  if (!oui) {
+    if (i !== -1) coches.splice(i, 1);
+  } else if (i !== -1) {
+    coches[i].montant = mouvement.montant;
+  } else {
+    coches.push({ id: mouvement.cle, creeLe: Date.now(), compteId: mouvement.compteId,
+                  cible: mouvement.donnee.id, montant: mouvement.montant });
+  }
+}
+
+// Le solde de ce compte correspond à la banque : on retient la date. Renvoie true si elle a changé.
+export function noterControle(compteId, date = aujourdhui()) {
+  const controles = listeDe("controles");
+  const c = controles.find(x => x.compteId === compteId);
+  if (c && c.date >= date) return false;
+  if (c) c.date = date;
+  else controles.push({ id: "v_" + compteId, creeLe: Date.now(), compteId, date });
+  return true;
+}
+
+// Date de la dernière vérification réussie de ce compte (par l'un ou l'autre pour le commun), ou null
+export function dernierControle(compteId) {
+  const c = listeDe("controles").find(x => x.compteId === compteId);
+  return c ? c.date : null;
 }
 
 // Compare le solde affiché par la banque à celui de l'appli.

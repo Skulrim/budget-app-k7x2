@@ -67,6 +67,11 @@ export function jourLisible(dateTexte, reference = aujourdhui()) {
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 
+// Dans une phrase : « aujourd'hui », « hier », « jeudi 18 décembre »
+export function quandLisible(dateTexte, reference = aujourdhui()) {
+  return jourLisible(dateTexte, reference).toLowerCase();
+}
+
 export function dateDuMoment(ms) {
   return new Date(ms).toLocaleDateString("sv-SE");
 }
