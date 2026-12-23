@@ -1,4 +1,4 @@
-const VERSION = "budget-v34";
+const VERSION = "budget-v35";
 const FICHIERS = [
   "./", "./index.html", "./style.css", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
@@ -14,6 +14,7 @@ const FICHIERS = [
   "./js/noyau/fusion.js",
   "./js/noyau/icones.js",
   "./js/noyau/operations.js",
+  "./js/noyau/placements.js",
   "./js/noyau/pointage.js",
   "./js/noyau/pointSemaine.js",
   "./js/noyau/prevision.js",
@@ -38,6 +39,7 @@ const FICHIERS = [
   "./js/ui/choixIcone.js",
   "./js/ui/comptes.js",
   "./js/ui/connexion.js",
+  "./js/ui/ongletsBanque.js",
   "./js/ui/creation.js",
   "./js/ui/epargne.js",
   "./js/ui/graphiques.js",

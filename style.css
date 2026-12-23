@@ -239,6 +239,15 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 .courbe { width: 100%; height: auto; display: block; margin-top: 12px; }
 .courbe-aire { fill: var(--accent); opacity: 0.08; }
 .courbe-ligne { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.courbe-aire.gain { opacity: 0.16; }
+.courbe-ligne.verse { stroke: var(--discret); stroke-dasharray: 4 4; stroke-width: 1.5; animation: none; }
+.courbe-titre { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; }
+.courbe-titre strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.courbe-legende { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; font-size: 13px; color: var(--discret); }
+.courbe-legende i { display: inline-block; width: 16px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--accent); }
+.courbe-legende .trait-verse { border-top: 2px dashed var(--discret); }
+.courbe-gain { margin-top: 8px; font-size: 15px; font-weight: 600; }
+#bilan-placements .op > span { font-size: 15px; margin-top: 0; font-weight: 600; }
 .courbe-point { fill: var(--fond); stroke: var(--accent); stroke-width: 1.5; }
 .courbe-axe { display: flex; justify-content: space-between; font-size: 13px; color: var(--discret); }
 #courbes-placements .patrimoine { padding: 12px 0 20px; border-bottom: 1px solid var(--bord); }
@@ -351,6 +360,25 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
   display: inline-block; min-width: 20px; height: 20px; line-height: 20px; margin-left: 6px; padding: 0 6px;
   border-radius: 10px; font-size: 12px; background: var(--alerte); color: var(--fond);
 }
+
+/* Un onglet par banque dans Perso ; défile sur le côté s'il y en a beaucoup */
+#onglets-banque { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+#onglets-banque[hidden] { display: none; }
+#onglets-banque::-webkit-scrollbar { display: none; }
+#onglets-banque button {
+  flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--bord); border-radius: var(--rayon);
+  background: none; color: var(--texte); font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer;
+}
+#onglets-banque button.actif { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+/* Étiquettes : une teinte par banque, d'une autre forme que les couleurs des catégories */
+.b1 { --teinte: var(--s5); } .b2 { --teinte: var(--s4); } .b3 { --teinte: var(--s3); }
+.b4 { --teinte: var(--s2); } .b5 { --teinte: var(--s1); } .b6 { --teinte: var(--s6); }
+#onglets-banque .banque { background: color-mix(in srgb, var(--teinte) 22%, transparent); }
+.carte .banque, .op small .banque {
+  display: inline-block; padding: 2px 8px; border-radius: 6px; color: var(--texte); font-weight: 500;
+  background: color-mix(in srgb, var(--teinte) 30%, transparent);
+}
+.op small .banque { margin-top: 3px; padding: 1px 7px; }
 
 /* ===== Barre du bas ===== */
 .barre {

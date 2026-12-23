@@ -9,6 +9,7 @@ import { recurrentsAVenir } from "../noyau/previsionBudgets.js";
 import { rafraichir } from "../rendu.js";
 import { cliquerBudget } from "./mouvements.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
+import { compteAffiche } from "./ongletsBanque.js";
 
 // Une seule ligne sous la jauge : { texte, classe }. Que des montants certains, pas d'estimation.
 function etatBudget(b, depense) {
@@ -27,6 +28,10 @@ export function afficherBudgets() {
   for (const portee of ["perso", "commun"]) {
     const zone = document.getElementById("liste-budgets-" + portee);
     zone.innerHTML = "";
+    // Un plafond vaut pour toutes les banques : l'onglet d'une banque précise seulement sa part
+    const compteVu = compteAffiche(portee);
+    const banque = compteVu ? echapper(etat.comptes.find(c => c.id === compteVu).nom) : "";
+    if (portee === "perso") document.getElementById("titre-budgets-perso").textContent = compteVu ? "Budgets du mois, toutes banques" : "Budgets du mois";
     for (const b of etat.budgets.filter(b => b.portee === portee)) {
       const depense = depenseDuMois(b.portee, b.categorie);
       const ratio = depense / b.montant;
@@ -34,6 +39,7 @@ export function afficherBudgets() {
       // Rouge seulement si on dépasse, orange si on approche
       const classeJauge = depense > b.montant ? "alerte" : depense < b.montant && ratio >= SEUIL_ALERTE ? "proche" : "";
       const ligne = etatBudget(b, depense);
+      const part = compteVu ? depenseDuMois(b.portee, b.categorie, undefined, compteVu) : 0;
       zone.innerHTML += `
                 <div class="budget cliquable" data-detail="${b.portee}:${echapper(b.categorie)}">
           <div class="budget-ligne">
@@ -46,6 +52,7 @@ export function afficherBudgets() {
             <div class="jauge-remplie ${classeJauge}" data-pct="${pct}" style="width:${pct}%"></div>
           </div>
           <small class="${ligne.classe}">${ligne.texte}</small>
+          ${part > 0 ? `<small class="variation">Dépensé sur ${banque} : ${centimesVersEuros(part)}</small>` : ""}
         </div>`;
     }
     if (zone.innerHTML === "") {

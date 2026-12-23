@@ -7,6 +7,7 @@ import { etat } from "../noyau/etat.js";
 import { comparaisonMoisPrecedent, depensesParCategorie, variationPourcent } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, eurosRonds, somme } from "../noyau/outils.js";
 import { cliquerBudget } from "./mouvements.js";
+import { compteAffiche } from "./ongletsBanque.js";
 
 // « +12 % » : en rouge si on dépense plus que le mois dernier, en couleur d'accent si moins
 function texteVariation(actuel, precedent) {
@@ -36,7 +37,8 @@ function phraseVariation(actuel, precedent, aUnHistorique) {
 export function afficherRepartition() {
   for (const portee of ["perso", "commun"]) {
     const zone = document.getElementById("graphique-" + portee);
-    const lignes = depensesParCategorie(portee);
+    const compteVu = compteAffiche(portee);
+    const lignes = depensesParCategorie(portee, undefined, undefined, compteVu);
     const total = lignes.reduce((s, l) => s + l.montant, 0);
     if (total === 0) {
       zone.innerHTML = `<div class="mu">Pas encore de dépense ce mois-ci.</div>`;
@@ -46,7 +48,7 @@ export function afficherRepartition() {
     const reste = lignes.slice(5).reduce((s, l) => s + l.montant, 0);
     if (reste > 0) parts.push({ categorie: null, montant: reste });
 
-    const comp = comparaisonMoisPrecedent(portee);
+    const comp = comparaisonMoisPrecedent(portee, undefined, compteVu);
     const categoriesAutres = lignes.slice(5).map(l => l.categorie);
 
     zone.innerHTML = `
@@ -60,7 +62,7 @@ export function afficherRepartition() {
           ? categoriesAutres.reduce((s, c) => s + (comp.parCategorie[c] || 0), 0)
           : (comp.parCategorie[p.categorie] || 0);
         return `
-        <div class="part${autres ? "" : " cliquable"}"${autres ? "" : ` data-detail="${portee}:${echapper(p.categorie)}"`}>
+        <div class="part${autres ? "" : " cliquable"}"${autres ? "" : ` data-detail="${portee}:${echapper(p.categorie)}" data-compte-vu="${echapper(compteVu)}"`}>
           <i class="point pt${i + 1}"></i>
           <div>${autres ? "Autres" : nomCategorie(p.categorie)}${phraseVariation(p.montant, avant, comp.total > 0)}</div>
           <span class="part-pct">${pct} %</span>

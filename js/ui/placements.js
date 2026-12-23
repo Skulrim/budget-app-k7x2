@@ -4,7 +4,8 @@ import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
 import { comptesActifs, estPlacement, netVerse, valeurEstimee } from "../noyau/comptes.js";
-import { aujourdhui, dateDuMoment, dateLisible, enJours } from "../noyau/dates.js";
+import { bilanAnnuel, seriePlacement, verseAu } from "../noyau/placements.js";
+import { dateLisible, enJours } from "../noyau/dates.js";
 import { rafraichir } from "../rendu.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
 
@@ -46,17 +47,6 @@ export function ajouterValorisation(compteId, texteValeur) {
   return { ok: true, message: "Valeur enregistrée" };
 }
 
-// Versé net sur un compte à une date donnée (incluse)
-function verseAu(compte, date) {
-  let total = compte.verseDepart || 0;
-  for (const v of etat.virements) {
-    if (v.date > date) continue;
-    if (v.versId === compte.id) total += v.montant;
-    if (v.depuisId === compte.id) total -= v.montant;
-  }
-  return total;
-}
-
 function texteGain(valeur, verse) {
   const gain = valeur - verse;
   const signe = gain >= 0 ? "+" : "−";
@@ -71,62 +61,68 @@ function dateCourte(date) {
     { day: "numeric", month: "short", year: "2-digit" });
 }
 
-// Points de la courbe : départ du compte, valorisations, valeur actuelle
-function pointsDuCompte(compte) {
-  const pts = [];
-  if (compte.creeLe > 1e12) {
-    pts.push({ date: dateDuMoment(compte.creeLe), valeur: compte.soldeDepart });
-  }
-  for (const v of etat.valorisations) {
-    if (v.compteId === compte.id) pts.push({ date: v.date, valeur: v.valeur });
-  }
-  pts.sort((a, b) => a.date.localeCompare(b.date));
-  const actuelle = valeurEstimee(compte);
-  if (pts.length === 0 || pts[pts.length - 1].valeur !== actuelle) {
-    pts.push({ date: aujourdhui(), valeur: actuelle });
-  }
-  return pts;
-}
-
+// Deux lignes : l'argent versé et la valeur. L'espace entre les deux est le gain (ou la perte).
 function dessinerCourbe(compte) {
   const titre = echapper(compte.nom);
-  const pts = pointsDuCompte(compte);
-  const t0 = enJours(pts[0].date);
-  const t1 = enJours(pts[pts.length - 1].date);
-  if (pts.length < 2 || t1 === t0) {
-    return `<div class="patrimoine"><div class="mu">${titre}</div>
-      <div class="mu">La courbe apparaîtra dès que la valeur aura évolué (valorisation ou versement).</div></div>`;
+  const pts = seriePlacement(compte);
+  const premier = pts[0];
+  const dernier = pts[pts.length - 1];
+  const t0 = enJours(premier.date);
+  const t1 = enJours(dernier.date);
+  const entete = `
+      <div class="courbe-titre"><span>${titre}</span><strong>${centimesVersEuros(dernier.valeur)}</strong></div>
+      <div class="courbe-legende">
+        <span><i class="trait-valeur"></i>Valeur</span>
+        <span><i class="trait-verse"></i>Versé ${centimesVersEuros(dernier.verse)}</span>
+      </div>`;
+  const gain = `<div class="courbe-gain ${dernier.valeur >= dernier.verse ? "succes" : "texte-alerte"}">${texteGain(dernier.valeur, dernier.verse)}</div>`;
+  if (t1 === t0) {
+    return `<div class="patrimoine">${entete}${gain}<div class="mu">La courbe apparaîtra avec le temps.</div></div>`;
   }
-  const L = 300, H = 110, marge = 8;
-  const valeurs = pts.map(p => p.valeur);
+  const L = 300, H = 120, marge = 8;
+  const valeurs = pts.flatMap(p => [p.valeur, p.verse]);
   let min = Math.min(...valeurs);
   let max = Math.max(...valeurs);
   const ecart = (max - min) || Math.max(1, Math.abs(max) * 0.1);
-  min -= ecart * 0.15;
-  max += ecart * 0.15;
-  const x = p => marge + (enJours(p.date) - t0) / (t1 - t0) * (L - 2 * marge);
-  const y = v => H - marge - (v - min) / (max - min) * (H - 2 * marge);
-  const ligne = "M" + pts.map(p => x(p).toFixed(1) + "," + y(p.valeur).toFixed(1)).join(" L");
-  const aire = ligne + " L" + x(pts[pts.length - 1]).toFixed(1) + "," + H
-    + " L" + x(pts[0]).toFixed(1) + "," + H + " Z";
-  const cercles = pts.map(p =>
-    `<circle class="courbe-point" cx="${x(p).toFixed(1)}" cy="${y(p.valeur).toFixed(1)}" r="3"/>`).join("");
-  const premier = pts[0];
-  const dernier = pts[pts.length - 1];
-  const delta = dernier.valeur - premier.valeur;
-  const signe = delta >= 0 ? "+" : "−";
+  min -= ecart * 0.1;
+  max += ecart * 0.1;
+  const x = p => (marge + (enJours(p.date) - t0) / (t1 - t0) * (L - 2 * marge)).toFixed(1);
+  const y = v => (H - marge - (v - min) / (max - min) * (H - 2 * marge)).toFixed(1);
+  const trace = (points, cle) => points.map(p => x(p) + "," + y(p[cle])).join(" L");
+  const ligne = "M" + trace(pts, "valeur");
+  const aire = ligne + " L" + trace([...pts].reverse(), "verse") + " Z";
+  const cercles = pts.filter(p => p.releve).map(p =>
+    `<circle class="courbe-point" cx="${x(p)}" cy="${y(p.valeur)}" r="3"/>`).join("");
   return `
-    <div class="patrimoine">
-      <div class="mu">${titre}</div>
-      <div class="moyen">${centimesVersEuros(dernier.valeur)}</div>
-      <div class="mu">${signe} ${centimesVersEuros(Math.abs(delta))} depuis le ${dateCourte(premier.date)} (versements inclus)</div>
-      <svg class="courbe" viewBox="0 0 ${L} ${H}" role="img" aria-label="Évolution de ${echapper(compte.nom)}">
-        <path class="courbe-aire" d="${aire}"/>
+    <div class="patrimoine">${entete}
+      <svg class="courbe" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre} : ${centimesVersEuros(dernier.verse)} versés, valeur ${centimesVersEuros(dernier.valeur)}">
+        <path class="courbe-aire gain" d="${aire}"/>
+        <path class="courbe-ligne verse" d="M${trace(pts, "verse")}"/>
         <path class="courbe-ligne" pathLength="1" d="${ligne}"/>
         ${cercles}
       </svg>
       <div class="courbe-axe"><span>${dateCourte(premier.date)}</span><span>${dateCourte(dernier.date)}</span></div>
+      ${gain}
     </div>`;
+}
+
+// Bilan par année, tous placements réunis
+export function afficherBilanPlacements() {
+  const zone = document.getElementById("bilan-placements");
+  const comptes = comptesActifs().filter(estPlacement);
+  if (comptes.length === 0) {
+    zone.innerHTML = "";
+    return;
+  }
+  const { annees, avant } = bilanAnnuel(comptes);
+  const ligne = (nom, { verse, gain }) => `
+    <div class="op">
+      <div><b>${nom}</b><small>${verse < 0 ? "Retiré " : "Versé "}${centimesVersEuros(Math.abs(verse))}</small></div>
+      <span class="${gain > 0 ? "succes" : gain < 0 ? "texte-alerte" : ""}">${gain < 0 ? "Perte − " : "Gain + "}${centimesVersEuros(Math.abs(gain))}</span>
+    </div>`;
+  zone.innerHTML = `<h2>Année par année</h2>`
+    + annees.map(a => ligne(a.annee, a)).join("")
+    + (avant ? ligne("Avant l'appli", avant) : "");
 }
 
 export function afficherCourbesPlacements() {

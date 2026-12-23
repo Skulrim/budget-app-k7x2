@@ -11,6 +11,7 @@ import { ajouterAjustement } from "./ajustements.js";
 import { etatSynchro } from "./connexion.js";
 import { afficherVue, retourner } from "./navigation.js";
 import { pointReussi } from "./pointSemaine.js";
+import { compteAffiche } from "./ongletsBanque.js";
 import { ouvrirSaisiePreremplie } from "./saisie.js";
 
 const MAX_LIGNES = 100;
@@ -42,7 +43,8 @@ function pluriel(n, mot) {
 export function afficherControles() {
   for (const portee of ["perso", "commun"]) {
     $("controles-" + portee).innerHTML = comptesActifs()
-      .filter(c => c.type === "courant" && porteeDuCompte(c.id) === portee && dernierControle(c.id))
+      .filter(c => c.type === "courant" && porteeDuCompte(c.id) === portee && dernierControle(c.id)
+        && (!compteAffiche(portee) || c.id === compteAffiche(portee)))
       .map(c => `<div class="mu">${echapper(c.nom)} vérifié ${quandLisible(dernierControle(c.id))}</div>`).join("");
   }
 }
@@ -339,6 +341,7 @@ function choisirDoute(cle) {
 function ouvrirVerification(portee) {
   const comptes = comptesActifs().filter(c => porteeDuCompte(c.id) === portee && !estPlacement(c));
   if (comptes.length === 0) return;
+  if (compteAffiche(portee)) v.compteId = compteAffiche(portee);
   if (!comptes.some(c => c.id === v.compteId)) v.compteId = (comptes.find(c => c.type === "courant") || comptes[0]).id;
   viderCompte();
   const choix = $("verif-compte");

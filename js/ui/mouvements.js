@@ -6,6 +6,7 @@ import { etat } from "../noyau/etat.js";
 import { budgetSuggere, entreesPour, historiqueCategorie, moisAvecMouvements, texteRecherche } from "../noyau/operations.js";
 import { centimesVersEuros, correspondAuMontant, echapper, eurosRonds, ligneMontant, normaliser, somme } from "../noyau/outils.js";
 import { afficherVue, retourner } from "./navigation.js";
+import { compteAffiche } from "./ongletsBanque.js";
 import { listeParJour, supprimerOperation } from "./operations.js";
 import { cliquerEdition } from "./saisie.js";
 
@@ -87,13 +88,8 @@ function afficherFiche(actif, depenses) {
 export function afficherMouvements() {
   const m = mouvements;
   const recherche = normaliser(document.getElementById("mouvements-recherche").value);
-  let entrees = entreesPour(m.portee);
+  let entrees = entreesPour(m.portee, m.compte);
   if (m.mois !== "tous") entrees = entrees.filter(e => e.date.startsWith(m.mois));
-  if (m.compte) {
-    entrees = entrees.filter(e => e.type === "op"
-      ? e.donnee.compteId === m.compte
-      : (e.donnee.depuisId === m.compte || e.donnee.versId === m.compte));
-  }
   if (m.categorie === "__virements") {
     entrees = entrees.filter(e => e.type === "virement");
   } else if (m.categorie) {
@@ -128,13 +124,13 @@ export function afficherMouvements() {
     zone.innerHTML = `<div class="mu">Aucun mouvement.</div>`;
     return;
   }
-  zone.innerHTML = listeParJour(entrees.slice(0, 100))
+  zone.innerHTML = listeParJour(entrees.slice(0, 100), m.compte)
     + (entrees.length > 100
       ? `<div class="mu">100 premiers affichés sur ${entrees.length} : affine avec la recherche.</div>` : "");
 }
 
-function ouvrirMouvements(portee, categorie = "", mois = "tous") {
-  Object.assign(mouvements, { portee: portee, categorie: categorie, mois: mois, compte: "" });
+function ouvrirMouvements(portee, categorie = "", mois = "tous", compte = "") {
+  Object.assign(mouvements, { portee: portee, categorie: categorie, mois: mois, compte: compte });
   document.getElementById("mouvements-recherche").value = "";
   document.getElementById("titre-mouvements").textContent =
     portee === "commun" ? "Mouvements du commun" : "Mes mouvements";
@@ -148,14 +144,14 @@ export function cliquerBudget(e) {
   const carte = e.target.closest("[data-detail]");
   if (!carte) return;
   const [portee, categorie] = carte.dataset.detail.split(":");
-  ouvrirMouvements(portee, categorie, moisCourant());
+  ouvrirMouvements(portee, categorie, moisCourant(), carte.dataset.compteVu);
 }
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initMouvements() {
   document.addEventListener("click", (e) => {
     const bouton = e.target.closest("[data-mouvements]");
-    if (bouton) ouvrirMouvements(bouton.dataset.mouvements, "", moisCourant());
+    if (bouton) ouvrirMouvements(bouton.dataset.mouvements, "", moisCourant(), compteAffiche(bouton.dataset.mouvements));
   });
   document.getElementById("liste-mouvements").addEventListener("click", supprimerOperation);
   document.getElementById("liste-mouvements").addEventListener("click", cliquerEdition);

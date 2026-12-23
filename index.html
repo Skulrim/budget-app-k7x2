@@ -68,13 +68,14 @@
     </section>
 
     <section id="vue-perso" class="vue" hidden>
-      <h2>Mes comptes courants</h2>
+      <div id="onglets-banque" hidden></div>
+      <h2 id="titre-comptes-perso">Mes comptes courants</h2>
       <section id="liste-comptes-perso"></section>
       <button type="button" class="lien-action" data-verifier="perso">Vérifier avec ma banque</button>
       <div id="controles-perso"></div>
       <h2>Où part l'argent ce mois-ci</h2>
 <section id="graphique-perso" class="patrimoine"></section>
-      <h2>Budgets du mois</h2>
+      <h2 id="titre-budgets-perso">Budgets du mois</h2>
       <section id="liste-budgets-perso"></section>
       <h2>Derniers mouvements</h2>
       <section id="liste-operations-perso"></section>
@@ -150,12 +151,13 @@
       <div id="onglet-placements-valeurs" class="onglet-accueil">
         <h2>PEA et assurance vie</h2>
         <section id="liste-placements"></section>
+        <div id="bilan-placements"></div>
         <h2>Versements du mois</h2>
         <section id="liste-plans-placements"></section>
       </div>
 
       <div id="onglet-placements-evolution" class="onglet-accueil" hidden>
-        <h2>Évolution des valeurs</h2>
+        <h2>Versé ou gagné ?</h2>
         <section id="courbes-placements"></section>
         <h2>Historique des valorisations</h2>
         <section id="liste-valorisations"></section>

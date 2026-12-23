@@ -7,13 +7,15 @@ import { normaliser } from "./outils.js";
 
 export const SEUIL_ALERTE = 0.8;
 
-export function depenseDuMois(portee, categorieId, mois = moisCourant()) {
+// compteId (facultatif, ici et plus bas) : ne compte que ce compte
+export function depenseDuMois(portee, categorieId, mois = moisCourant(), compteId = "") {
   let total = 0;
   for (const op of etat.operations) {
     if (op.sens !== "depense") continue;
     if (op.categorie !== categorieId) continue;
     if (!op.date.startsWith(mois)) continue;
     if (porteeDuCompte(op.compteId) !== portee) continue;
+    if (compteId && op.compteId !== compteId) continue;
     total += op.montant;
   }
   return total;
@@ -70,7 +72,7 @@ export function depensesMensuelles() {
            source: "tes budgets perso et tes virements récurrents vers le commun (pas encore d'historique)" };
 }
 
-export function entreesPour(portee) {
+export function entreesPour(portee, compteId = "") {
   const entrees = [];
   for (const op of etat.operations) {
     if (porteeDuCompte(op.compteId) === portee) {
@@ -82,7 +84,10 @@ export function entreesPour(portee) {
       entrees.push({ type: "virement", date: v.date, id: v.id, donnee: v });
     }
   }
-  return entrees.sort((a, b) =>
+  const visibles = !compteId ? entrees : entrees.filter(e => e.type === "op"
+    ? e.donnee.compteId === compteId
+    : e.donnee.depuisId === compteId || e.donnee.versId === compteId);
+  return visibles.sort((a, b) =>
     b.date.localeCompare(a.date) || b.donnee.creeLe - a.donnee.creeLe);
 }
 
@@ -109,12 +114,13 @@ export function texteRecherche(e) {
     + " " + (e.donnee.note || ""));
 }
 
-export function depensesParCategorie(portee, mois = moisCourant(), jourMax = 31) {
+export function depensesParCategorie(portee, mois = moisCourant(), jourMax = 31, compteId = "") {
   const totaux = {};
   for (const op of etat.operations) {
     if (op.sens !== "depense" || !op.date.startsWith(mois)) continue;
     if (Number(op.date.slice(8, 10)) > jourMax) continue;
     if (porteeDuCompte(op.compteId) !== portee) continue;
+    if (compteId && op.compteId !== compteId) continue;
     totaux[op.categorie] = (totaux[op.categorie] || 0) + op.montant;
   }
   return Object.entries(totaux)
@@ -124,11 +130,11 @@ export function depensesParCategorie(portee, mois = moisCourant(), jourMax = 31)
 
 // Dépenses du mois précédent, arrêtées au même jour du mois qu'aujourd'hui.
 // Si le mois précédent est plus court (ex. le 31 vs un mois de 30 jours), on s'arrête à son dernier jour.
-export function comparaisonMoisPrecedent(portee, dateDuJour = aujourdhui()) {
+export function comparaisonMoisPrecedent(portee, dateDuJour = aujourdhui(), compteId = "") {
   const jour = Number(dateDuJour.slice(8, 10));
   const precedent = moisPrecedent(dateDuJour.slice(0, 7));
   const jourPrecedent = Math.min(jour, dernierJourDuMois(precedent));
-  const lignes = depensesParCategorie(portee, precedent, jourPrecedent);
+  const lignes = depensesParCategorie(portee, precedent, jourPrecedent, compteId);
   const parCategorie = {};
   for (const l of lignes) parCategorie[l.categorie] = l.montant;
   return {

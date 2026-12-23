@@ -7,6 +7,7 @@ import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, normaliser, nouvelEnregistrement, htmlMontant } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
 import { surSortieReglages } from "./navigation.js";
+import { classeBanque, compteAffiche } from "./ongletsBanque.js";
 import { remplirChoixCategories, remplirChoixComptes } from "./selecteurs.js";
 
 // Couleur de chaque type de compte (numéro de la palette --s1 à --s6 du thème)
@@ -30,7 +31,7 @@ function dessinerComptes(idZone, filtre) {
     <div class="carte${touche ? " cliquable" : ""}"${touche ? ` data-creer="valo:${compte.id}"` : ""}>
       <i class="pastille">${iconeType(compte.type)}</i>
       <div>
-        <span>${echapper(compte.nom)}</span>
+        <span class="${classeBanque(compte.id)}">${echapper(compte.nom)}</span>
         ${estPlacement(compte) ? detailPlacement(compte) : ""}
         ${touche ? `<small class="detail">Mettre à jour la valeur</small>` : ""}
       </div>
@@ -58,7 +59,7 @@ function dessinerComptesParType() {
 export function afficherComptes() {
   dessinerComptesParType();
   dessinerComptes("liste-comptes-perso",
-    c => c.type === "courant" && c.proprietaire !== "commun");
+    c => c.type === "courant" && c.proprietaire !== "commun" && (!compteAffiche() || c.id === compteAffiche()));
   dessinerComptes("liste-comptes-commun",
     c => c.type === "courant" && c.proprietaire === "commun");
   dessinerComptes("liste-livrets", c => c.type === "livret");

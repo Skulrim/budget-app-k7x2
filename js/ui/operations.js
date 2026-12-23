@@ -8,6 +8,7 @@ import { icone } from "../noyau/icones.js";
 import { entreesPour } from "../noyau/operations.js";
 import { centimesVersEuros, echapper } from "../noyau/outils.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
+import { classeBanque, compteAffiche } from "./ongletsBanque.js";
 import { cliquerEdition } from "./saisie.js";
 
 // Nom d'un compte pour l'affichage ; « ? » s'il n'est pas encore arrivé (synchro partielle)
@@ -20,14 +21,20 @@ function croix(id, type) {
   return `<button type="button" class="supprimer" data-id="${id}" data-type="${type}" aria-label="Supprimer">${icone("croix")}</button>`;
 }
 
-export function ligneOperation(op) {
+// Nom du compte, dans l'étiquette de sa banque
+function banque(compte) {
+  return `<span class="${compte ? classeBanque(compte.id) : ""}">${nomCompte(compte)}</span>`;
+}
+
+// compteVu : la liste ne montre que ce compte, inutile de répéter son nom
+export function ligneOperation(op, compteVu = "") {
   const compte = etat.comptes.find(c => c.id === op.compteId);
   // Le compte n'est précisé que s'il y a plusieurs comptes courants du même côté (perso ou commun)
   const portee = porteeDuCompte(op.compteId);
   const plusieurs = etat.comptes.filter(c => porteeDuCompte(c.id) === portee
     && c.type !== "externe" && !estPlacement(c)
     && (c.type === "courant" || c.id === op.compteId)).length > 1;
-  const details = [op.note ? echapper(op.note) : "", plusieurs || !compte ? nomCompte(compte) : ""].filter(Boolean).join(" · ");
+  const details = [!compteVu && (plusieurs || !compte) ? banque(compte) : "", op.note ? echapper(op.note) : ""].filter(Boolean).join(" · ");
   return `
     <div class="op cliquable" data-edit="${op.id}">
       <i class="pastille">${iconeCategorie(op.categorie)}</i>
@@ -37,7 +44,7 @@ export function ligneOperation(op) {
     </div>`;
 }
 
-export function ligneVirement(v) {
+export function ligneVirement(v, compteVu = "") {
   const depuis = etat.comptes.find(c => c.id === v.depuisId);
   const vers = etat.comptes.find(c => c.id === v.versId);
   // Versement venu de l'autre personne (compte « externe » de l'espace commun) : lecture seule
@@ -45,27 +52,28 @@ export function ligneVirement(v) {
   return `
     <div class="op${miroir ? "" : " cliquable"}"${miroir ? "" : ` data-edit-virement="${v.id}"`}>
       <i class="pastille">${icone("echange")}</i>
-      <div>${miroir ? "Versement" : "Virement"}<small>${nomCompte(depuis)} → ${nomCompte(vers)}${v.note ? " · " + echapper(v.note) : ""}</small></div>
-      <span>${centimesVersEuros(v.montant)}</span>
+      <div>${miroir ? "Versement" : "Virement"}<small>${banque(depuis)} → ${banque(vers)}${v.note ? " · " + echapper(v.note) : ""}</small></div>
+      <span class="${compteVu && v.versId === compteVu ? "revenu" : ""}">${!compteVu ? "" : v.versId === compteVu ? "+ " : "− "}${centimesVersEuros(v.montant)}</span>
       ${miroir ? "" : croix(v.id, "virement")}
     </div>`;
 }
 
 // Mouvements (déjà triés du plus récent au plus ancien), avec un titre par jour
-export function listeParJour(entrees) {
+export function listeParJour(entrees, compteVu = "") {
   let jour = null;
   return entrees.map(e => {
     const titre = e.date === jour ? "" : `<div class="jour">${jourLisible(e.date)}</div>`;
     jour = e.date;
-    return titre + (e.type === "op" ? ligneOperation(e.donnee) : ligneVirement(e.donnee));
+    return titre + (e.type === "op" ? ligneOperation(e.donnee, compteVu) : ligneVirement(e.donnee, compteVu));
   }).join("");
 }
 
 export function afficherOperations() {
   for (const portee of ["perso", "commun"]) {
-    const entrees = entreesPour(portee).slice(0, 15);
+    const compteVu = compteAffiche(portee);
+    const entrees = entreesPour(portee, compteVu).slice(0, 15);
     document.getElementById("liste-operations-" + portee).innerHTML =
-      entrees.length > 0 ? listeParJour(entrees) : `<div class="mu">Aucun mouvement pour l'instant.</div>`;
+      entrees.length > 0 ? listeParJour(entrees, compteVu) : `<div class="mu">Aucun mouvement pour l'instant.</div>`;
   }
 }
 

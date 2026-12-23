@@ -7,6 +7,7 @@ import { aujourdhui } from "../noyau/dates.js";
 import { etat } from "../noyau/etat.js";
 import { icone as dessinIcone } from "../noyau/icones.js";
 import { echapper } from "../noyau/outils.js";
+import { compteAffiche } from "./ongletsBanque.js";
 import { edition } from "./saisie.js";
 
 const CLE_COMPTE = "budget-dernier-compte";
@@ -83,12 +84,13 @@ function toutDessiner() {
   paireVirement();
 }
 
-// Nouvelle opération : on propose le dernier compte utilisé (pas en modification ni en validation d'un récurrent)
+// Nouvelle opération : on propose le compte de l'onglet ouvert, sinon le dernier utilisé (pas en modification ni en validation d'un récurrent)
 function appliquerDernierCompte() {
   if (edition.operation || edition.recurrence || edition.virement || edition.compteImpose) return;
   if (el("formulaire-operation").hidden) return;
   let id = null;
   try { id = localStorage.getItem(CLE_COMPTE); } catch (e) {}
+  if (!el("vue-perso").hidden && compteAffiche()) id = compteAffiche();
   const sel = el("choix-compte");
   if (!id || sel.value === id) return;
   sel.value = id;

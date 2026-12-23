@@ -6,8 +6,9 @@ import { ajouterMois, ecartMois, jourLisible, moisCourant, moisDecale } from "./
 import { cleDe, etat, migrerCreeLe, sauvegarder } from "./noyau/etat.js";
 import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
 import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones.js";
-import { depensesMensuelles } from "./noyau/operations.js";
+import { comparaisonMoisPrecedent, depenseDuMois, depensesMensuelles, depensesParCategorie, entreesPour } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
+import { bilanAnnuel, seriePlacement, verseAu } from "./noyau/placements.js";
 import { comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pistesEcart, pointer, rapprocher, rapprocherAjouts } from "./noyau/pointage.js";
 import { enregistrerPoint, serieDePoints } from "./noyau/pointSemaine.js";
 import { calculerPrevision } from "./noyau/prevision.js";
@@ -127,6 +128,46 @@ test("Placement : dernière valorisation + virements postérieurs, sans double c
   ];
   egal(valeurPlacementAu(etat.comptes[3], "2026-07-31"), 203000);
   egal(valeurPlacementAu(etat.comptes[3], "2026-04-30"), 150000);
+});
+
+test("Placement : un versement n'est pas un gain, et le bilan par année retrouve les totaux", () => {
+  repartir();
+  const pea = etat.comptes[3];
+  Object.assign(pea, { soldeDepart: 110000, verseDepart: 100000, creeLe: new Date(2025, 5, 1, 12).getTime() });
+  etat.valorisations = [
+    { id: "va1", creeLe: 10, modifieLe: 10, compteId: "cpea", date: "2025-12-31", valeur: 135000 },
+    { id: "va2", creeLe: 20, modifieLe: 20, compteId: "cpea", date: "2026-06-30", valeur: 150000 }
+  ];
+  etat.virements = [vir("v1", "cperso", "cpea", 20000, "2025-09-10"), vir("v2", "cpea", "cperso", 5000, "2026-07-10")];
+  const pts = seriePlacement(pea, "2026-08-01");
+  const au = d => pts.find(p => p.date === d);
+  egal([pts[0].date, pts[0].valeur, pts[0].verse], ["2025-06-01", 110000, 100000], "départ");
+  egal(au("2025-09-10").verse - au("2025-09-09").verse, 20000, "marche du versement");
+  vrai(Math.abs(au("2025-09-10").valeur - au("2025-09-09").valeur - 20000) < 100, "la valeur monte d'autant, pas plus");
+  egal(au("2026-06-30"), { date: "2026-06-30", valeur: 150000, verse: 120000, releve: true });
+  egal([pts.at(-1).valeur, pts.at(-1).verse], [145000, 115000], "retrait");
+  const b = bilanAnnuel([pea], "2026-08-01");
+  egal(b, { annees: [{ annee: 2026, verse: -5000, gain: 15000 }, { annee: 2025, verse: 20000, gain: 5000 }],
+            avant: { verse: 100000, gain: 10000 } });
+  const total = cle => b.avant[cle] + b.annees.reduce((s, a) => s + a[cle], 0);
+  egal(total("verse"), verseAu(pea, "2026-08-01"));
+  egal(total("verse") + total("gain"), valeurPlacementAu(pea, "2026-08-01"));
+  egal(bilanAnnuel([], "2026-08-01"), { annees: [], avant: null });
+});
+
+// ===== Onglets par banque =====
+section("Un compte à la fois");
+test("Mouvements, dépenses et comparaison d'une seule banque", () => {
+  repartir();
+  etat.comptes.push({ ...etat.comptes[0], id: "cposte", nom: "Poste" });
+  etat.operations = [op("a", "cperso", "depense", 1000, "2026-12-21"), op("b", "cposte", "depense", 300, "2026-12-21"),
+    op("c", "cposte", "depense", 200, "2026-11-05"), op("d", "ccommun", "depense", 900, "2026-12-21")];
+  etat.virements = [vir("v1", "cperso", "cposte", 5000, "2026-12-20"), vir("v2", "cperso", "ccommun", 7000, "2026-12-19")];
+  const ids = c => entreesPour("perso", c).map(e => e.id).sort().join("");
+  egal([ids(""), ids("cperso"), ids("cposte")], ["abcv1v2", "av1v2", "bcv1"]);
+  egal([depenseDuMois("perso", "autre", "2026-12"), depenseDuMois("perso", "autre", "2026-12", "cposte")], [1300, 300]);
+  egal(depensesParCategorie("perso", "2026-12", 31, "cperso"), [{ categorie: "autre", montant: 1000 }]);
+  egal([comparaisonMoisPrecedent("perso", "2026-12-21", "cposte").total, comparaisonMoisPrecedent("perso", "2026-12-21", "cperso").total], [200, 0]);
 });
 
 // ===== Matelas =====

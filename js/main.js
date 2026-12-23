@@ -13,8 +13,9 @@ import { afficherPrevision, initPrevision } from "./ui/prevision.js";
 import { afficherMouvements, initMouvements, remplirFiltresMouvements } from "./ui/mouvements.js";
 import { afficherVue, initNavigation } from "./ui/navigation.js";
 import { initNotifications } from "./ui/notifications.js";
+import { afficherOngletsBanque, initOngletsBanque } from "./ui/ongletsBanque.js";
 import { afficherOperations, initOperations } from "./ui/operations.js";
-import { afficherBandeauPlacements, afficherCourbesPlacements, afficherValorisations, initPlacements } from "./ui/placements.js";
+import { afficherBandeauPlacements, afficherBilanPlacements, afficherCourbesPlacements, afficherValorisations, initPlacements } from "./ui/placements.js";
 import { afficherRappels, initRappels } from "./ui/rappels.js";
 import { afficherAValider, afficherRecurrentes, initRecurrences } from "./ui/recurrences.js";
 import { initSaisie } from "./ui/saisie.js";
@@ -36,12 +37,14 @@ import { initChoixIcone } from "./ui/choixIcone.js";
 
 // Les écrans à redessiner à chaque changement, dans l'ordre d'origine
 function rafraichir() {
+  afficherOngletsBanque();
   afficherComptes();
   afficherOperations();
   afficherBudgets();
   afficherPrevision();
   afficherValorisations();
   afficherBandeauPlacements();
+  afficherBilanPlacements();
   afficherCourbesPlacements();
   afficherPatrimoine();
   afficherGestionComptes();
@@ -118,6 +121,7 @@ initPlacements();
 initSaisie();
 initPuces();
 initOperations();
+initOngletsBanque();
 initNotifications();
 initBilan();
 initRappels(exporterSauvegarde);
