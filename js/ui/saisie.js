@@ -11,7 +11,8 @@ import { remplirChoixCategories } from "./selecteurs.js";
 
 // État partagé du panneau « + » : quel élément est en cours de modification ?
 // (un objet, car un module ne peut pas réaffecter une variable importée)
-export const edition = { operation: null, virement: null, recurrence: null };
+// compteImpose : la saisie est ouverte pour un compte précis, à ne pas remplacer par le dernier utilisé
+export const edition = { operation: null, virement: null, recurrence: null, compteImpose: false };
 
 // Si on valide un récurrent « mois suivant » depuis ce panneau, ce qu'on crée porte la même marque
 function marqueMoisSuivant() {
@@ -90,6 +91,7 @@ function ouvrirEditionVirement(id) {
 }
 
 export function preparerSaisie() {
+  edition.compteImpose = false;
   edition.operation = null;
   edition.virement = null;
   edition.recurrence = null;
@@ -216,8 +218,13 @@ export function ouvrirSaisiePreremplie({ compteId, montant, sens, date }) {
   if (date && dateValide(date)) document.getElementById("date-operation").value = date;
   afficherFormulaire("operation");
   document.getElementById("choix-compte").value = compteId;
+  edition.compteImpose = true;
   document.getElementById("choix-sens").value = sens;
   remplirChoixCategories();
+  // Ligne oubliée : on ne sait souvent plus d'où elle vient. « Autre », sauf si cette catégorie a été supprimée
+  const categorie = document.getElementById("choix-categorie");
+  const autre = sens === "revenu" ? "autre-revenu" : "autre";
+  if ([...categorie.options].some(o => o.value === autre)) categorie.value = autre;
   document.getElementById("montant").value = (montant / 100).toFixed(2).replace(".", ",");
   document.getElementById("panneau-saisie").hidden = false;
 }

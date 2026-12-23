@@ -85,7 +85,7 @@ function toutDessiner() {
 
 // Nouvelle opération : on propose le dernier compte utilisé (pas en modification ni en validation d'un récurrent)
 function appliquerDernierCompte() {
-  if (edition.operation || edition.recurrence || edition.virement) return;
+  if (edition.operation || edition.recurrence || edition.virement || edition.compteImpose) return;
   if (el("formulaire-operation").hidden) return;
   let id = null;
   try { id = localStorage.getItem(CLE_COMPTE); } catch (e) {}
@@ -182,6 +182,11 @@ export function initPuces() {
     autre["date-virement"] = false;
     appliquerDernierCompte();
     toutDessiner();
+    // Grille longue : la catégorie déjà choisie doit être visible
+    const puces = el("puces-categorie");
+    const actif = puces.querySelector(".actif");
+    puces.scrollTop = 0;
+    if (actif) puces.scrollTop = actif.getBoundingClientRect().bottom - puces.getBoundingClientRect().bottom;
   }).observe(el("panneau-saisie"), { attributes: true, attributeFilter: ["hidden"] });
   // Passage Opération ↔ Virement : le formulaire virement devient visible
   new MutationObserver(() => {
