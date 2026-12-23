@@ -8,7 +8,7 @@ import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
 import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones.js";
 import { depensesMensuelles } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
-import { comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pointer, rapprocher } from "./noyau/pointage.js";
+import { comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pistesEcart, pointer, rapprocher, rapprocherAjouts } from "./noyau/pointage.js";
 import { enregistrerPoint, serieDePoints } from "./noyau/pointSemaine.js";
 import { calculerPrevision } from "./noyau/prevision.js";
 import { recurrentsAVenir } from "./noyau/previsionBudgets.js";
@@ -356,13 +356,79 @@ test("Comparaison du solde, mouvement en attente, montant modifié", () => {
   etat.operations = [op("o1", "cperso", "depense", 500, "2026-12-10"), op("o2", "cperso", "depense", 700, "2026-12-12")];
   etat.virements = [vir("v1", "cperso", "ccommun", 1000, "2026-12-11")];
   egal(comparerSolde("cperso", 97800).ecart, 0);
-  egal(comparerSolde("cperso", 98500).suspect.donnee.id, "o2");
-  egal(comparerSolde("cperso", 100000).ecartSansAttente, null, "rien de coché");
+  egal(comparerSolde("cperso", 100000).restant, null, "rien de coché");
   for (const m of mouvementsDuCompte("cperso")) if (m.donnee.id !== "o2") pointer(m, true);
-  egal(comparerSolde("cperso", 98500).ecartSansAttente, 0);
+  egal(comparerSolde("cperso", 98500).restant, 0);
+  egal(comparerSolde("cperso", 98400).restant, -100, "vrai écart, pas validable");
+  egal(comparerSolde("cperso", 98500, "2026-12-14").anciens.length, 0);
+  egal(comparerSolde("cperso", 98500, "2026-12-30").anciens.map(m => m.donnee.id), ["o2"], "en attente depuis trop longtemps");
   egal(mouvementsDuCompte("ccommun")[0].pointe, false, "chaque côté du virement se vérifie à part");
   etat.operations[0].montant = 600;
   egal(mouvementsDuCompte("cperso").find(m => m.donnee.id === "o1").pointe, false);
+});
+
+test("Écart : lignes à cocher ou décocher, seules ou ensemble", () => {
+  const J = "2026-12-22";
+  repartir();
+  etat.operations = [op("o1", "cperso", "depense", 10000, "2026-12-20"), op("o2", "cperso", "depense", 8000, "2026-12-19"),
+    op("o3", "cperso", "depense", 2000, "2026-12-21"), op("o4", "cperso", "revenu", 400, "2026-12-18")];
+  const pistes = restant => pistesEcart("cperso", restant, J).map(p => [p.action, p.mouvements.map(m => m.donnee.id).join("+")]);
+  for (const m of mouvementsDuCompte("cperso")) if (m.donnee.id !== "o3") pointer(m, true);
+  egal(pistes(10000), [["decocher", "o1"]], "une dépense cochée trop tôt");
+  egal(pistes(18000), [["decocher", "o1+o2"]], "deux ensemble");
+  egal(pistes(-2000), [["cocher", "o3"]], "une dépense passée, pas cochée");
+  egal(pistes(-400), [["decocher", "o4"]], "un revenu coché trop tôt");
+  egal(pistes(400), [], "revenu oublié : rien à proposer dans les lignes");
+  // Appliquer la piste ramène bien l'écart à zéro
+  const banque = calculerSolde("cperso") + 2000 + 18000;
+  egal(comparerSolde("cperso", banque, J).restant, 18000);
+  for (const m of pistesEcart("cperso", 18000, J)[0].mouvements) pointer(m, false);
+  egal(comparerSolde("cperso", banque, J).restant, 0);
+});
+test("Montants identiques : le bon est coché, sinon la question est posée", () => {
+  const J = "2026-12-22";
+  const depart = () => {
+    repartir();
+    etat.operations = [op("oa", "cperso", "depense", 10000, "2026-12-05"), op("ob", "cperso", "depense", 10000, "2026-12-20")];
+  };
+  const coller = t => {
+    const r = rapprocher("cperso", montantsDuTexte(t, J), J);
+    return [r.trouves.map(m => m.donnee.id), r.dejaVus.map(m => m.donnee.id), r.absents.length, r.doutes.length];
+  };
+  depart();
+  egal(coller("05/12/2026 LOYER\n-100,00 €"), [["oa"], [], 0, 0], "la date départage");
+  egal(coller("05/12/2026 LOYER\n-100,00 €"), [[], ["oa"], 0, 0], "recollé : rien de plus");
+  egal(coller("20 déc. MAGASIN -100,00 €\n5 déc. LOYER -100,00 €"), [["ob"], ["oa"], 0, 0], "relevés qui se recouvrent");
+  depart();
+  egal(coller("-100,00 €"), [[], [], 0, 1], "sans date : aucun n'est coché au hasard");
+  egal(coller("-100,00 €\n-100,00 €"), [["ob", "oa"], [], 0, 0], "deux lignes, deux mouvements");
+  egal(coller("-100,00 €\n-100,00 €"), [[], ["ob", "oa"], 0, 0]);
+  egal(coller("-100,00 €\n-100,00 €\n-100,00 €"), [[], ["ob", "oa"], 1, 0], "le troisième manque");
+  depart();
+  pointer(mouvementsDuCompte("cperso")[1], true);
+  egal(coller("-100,00 €"), [[], [], 0, 1], "un coché, un non : on demande");
+  egal(coller("21/12 -100,00 €"), [["ob"], [], 0, 0], "passé à la banque le lendemain");
+  depart();
+  etat.operations = [op("om", "cperso", "depense", 1399, "2026-11-20")];
+  pointer(mouvementsDuCompte("cperso")[0], true);
+  egal(coller("20/12/2026 NETFLIX -13,99 €"), [[], [], 1, 0], "abonnement du mois oublié, malgré celui du mois dernier");
+});
+test("Dates d'un relevé copié", () => {
+  const d = t => montantsDuTexte(t, "2026-12-22").map(x => x.date);
+  egal(d("Aujourd'hui\nPAIN -1,20 €\nHier\nCAFE -2,00 €\n1er décembre 2026\nBUS -3,00 €"), ["2026-12-22", "2026-12-21", "2026-12-01"]);
+  egal(d("PAIN -1,20 €\n18/12\nBUS -3,00 €\n17/12"), ["2026-12-18", "2026-12-17"], "date sous le montant");
+  egal(d("18/12\n17/12\nPAIN\nBUS\n-1,20 €\n-3,00 €"), [null, null], "colonnes séparées : on ne devine pas");
+  egal(montantsDuTexte("28/12 PAIN -1,20 €", "2027-01-03")[0].date, "2026-12-28");
+  egal(d("12,50"), [null]);
+});
+test("Montant absent ajouté : coché, sans confondre avec un ancien", () => {
+  repartir();
+  etat.operations = [op("oa", "cperso", "depense", 500, "2026-12-10")];
+  const connus = new Set(mouvementsDuCompte("cperso").map(m => m.cle));
+  const absent = [{ montant: 500, signe: -1, date: null }];
+  egal(rapprocherAjouts("cperso", absent, connus).encore.length, 1);
+  etat.operations.push(op("ob", "cperso", "depense", 500, "2026-12-20"));
+  egal(rapprocherAjouts("cperso", absent, connus).coches.map(m => m.donnee.id), ["ob"]);
 });
 
 section("Prochains mois");

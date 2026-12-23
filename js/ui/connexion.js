@@ -32,6 +32,12 @@ function messageErreur(e) {
   return "Connexion impossible";
 }
 
+// Pour les écrans dont les données sont partagées : { ok, texte }
+export function etatSynchro() {
+  if (!estConfigure() || !utilisateur()) return { ok: false, texte: "Non connecté : rien n'est partagé avec l'autre téléphone." };
+  return { ok: codeCloud === "ok" || codeCloud === "synchro", texte: texteCloud };
+}
+
 export function afficherConnexion() {
   const statut = document.getElementById("statut-synchro");
   const formulaire = document.getElementById("formulaire-connexion");
@@ -62,6 +68,7 @@ function surStatutCloud(code) {
     texteCloud = TEXTES_CLOUD[code] || "";
   }
   afficherConnexion();
+  document.dispatchEvent(new CustomEvent("synchro"));
 }
 
 // Des données venues du cloud ont été appliquées : on redessine tout

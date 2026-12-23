@@ -30,6 +30,15 @@ export function enJours(dateTexte) {
   return Math.floor(Date.UTC(a, m - 1, j) / 86400000);
 }
 
+// Le jour situé `nb` jours avant
+export function joursAvant(dateTexte, nb) {
+  return new Date((enJours(dateTexte) - nb) * 86400000).toISOString().slice(0, 10);
+}
+
+export function veille(dateTexte) {
+  return joursAvant(dateTexte, 1);
+}
+
 export function debutSemaine(dateTexte) {
   const n = enJours(dateTexte);
   return n - ((n + 3) % 7);

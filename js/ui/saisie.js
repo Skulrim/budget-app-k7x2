@@ -211,8 +211,9 @@ function ouvrirEdition(id) {
 }
 
 // Nouvelle opération déjà remplie (ex. un montant vu à la banque et absent de l'appli)
-export function ouvrirSaisiePreremplie({ compteId, montant, sens }) {
+export function ouvrirSaisiePreremplie({ compteId, montant, sens, date }) {
   preparerSaisie();
+  if (date && dateValide(date)) document.getElementById("date-operation").value = date;
   afficherFormulaire("operation");
   document.getElementById("choix-compte").value = compteId;
   document.getElementById("choix-sens").value = sens;

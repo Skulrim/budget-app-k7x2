@@ -183,19 +183,21 @@
     <input id="verif-solde" type="text" inputmode="decimal" placeholder="Ex : 1234,56">
   </div>
   <section id="verif-resultat"></section>
-  <h2>Retrouver des montants</h2>
-  <p class="mu">Tape un montant vu sur ta banque, ou colle toute une liste : l'appli coche ce qu'elle a et te montre ce qui manque.</p>
+  <h2>Chercher ou coller des montants</h2>
   <div class="saisie">
-    <textarea id="verif-texte" rows="2" placeholder="12,50" aria-label="Montants vus sur ta banque"></textarea>
+    <textarea id="verif-texte" rows="1" placeholder="Ex : 12,50, ou toute une liste" aria-label="Montants vus sur ta banque"></textarea>
     <button id="verif-chercher" type="button">Chercher</button>
   </div>
   <details class="astuce">
-    <summary>Astuce : coller toute la liste depuis un iPhone</summary>
+    <summary>Coller toute la liste depuis un iPhone</summary>
     <p class="mu">Fais une capture d'écran de ta banque et ouvre-la dans Photos. Appuie longtemps sur le texte, choisis « Tout sélectionner » puis « Copier », et colle ici. Rien n'est envoyé : la recherche se fait sur ton téléphone.</p>
   </details>
   <section id="verif-absents"></section>
   <h2>Mouvements à cocher</h2>
+  <p class="mu">Coche ce que tu vois sur ta banque. Le reste est en attente.</p>
   <p id="verif-reste" class="mu"></p>
+  <p id="verif-synchro" class="mu"></p>
+  <button id="verif-anciens" type="button" class="lien-action" hidden></button>
   <section id="verif-liste"></section>
   <button id="verif-voir-tout" type="button" class="lien-action" hidden></button>
 </section>

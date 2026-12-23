@@ -33,13 +33,18 @@ export function enregistrerAjustement() {
       + "\nSolde réel : " + centimesVersEuros(reel)
       + "\nEnregistrer un ajustement de " + signe + " " + centimesVersEuros(Math.abs(ecart)) + " ?")) return;
   message.textContent = "Ajustement de " + signe + " " + centimesVersEuros(Math.abs(ecart)) + " enregistré";
+  document.getElementById("ajust-solde").value = "";
+  ajouterAjustement(compteId, ecart);
+}
+
+// Sert aussi à la vérification avec la banque, qui connaît déjà l'écart
+export function ajouterAjustement(compteId, montant) {
   etat.ajustements.push({
     ...nouvelEnregistrement("a"),
     compteId: compteId,
-    montant: ecart,
+    montant: montant,
     date: aujourdhui()
   });
-  document.getElementById("ajust-solde").value = "";
   sauvegarder();
   rafraichir();
 }

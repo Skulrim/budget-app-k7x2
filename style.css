@@ -374,6 +374,40 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 /* ===== Vérification avec la banque ===== */
 .verdict { margin: 12px 0 0; font-size: 16px; font-weight: 600; }
 .op input[type="checkbox"] { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--accent); }
+.doute { padding: 14px 0; border-bottom: 1px solid var(--bord); }
+.doute b { display: block; font-size: 15px; }
+
+/* Écart à expliquer : choix courts, dépliés un par un */
+.solutions { margin-top: 12px; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte); overflow: hidden; }
+.solutions > * + * { border-top: 1px solid var(--bord); }
+.solution summary, .solution-directe {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 10px 14px;
+  font: inherit; font-size: 15px; text-align: left; color: var(--texte); cursor: pointer; list-style: none;
+}
+.solution-directe { background: none; border: none; }
+.solutions > * + .solution-directe { border-top: 1px solid var(--bord); }
+.solution summary::-webkit-details-marker { display: none; }
+.solution summary > span, .solution-directe > span { flex: 1; }
+.solution summary small, .solution-directe small { font-size: 13px; color: var(--accent-texte); }
+.solution summary::after, .solution-directe::after {
+  content: ""; width: 8px; height: 8px; flex: none; transform: rotate(45deg);
+  border-right: 1.6px solid var(--discret); border-bottom: 1.6px solid var(--discret);
+}
+.solution-directe::after { transform: rotate(-45deg); }
+.solution[open] summary { font-weight: 600; }
+.solution[open] summary::after { transform: rotate(-135deg); }
+.solution > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.solution > :last-child { margin-bottom: 14px; }
+.choix {
+  display: block; width: calc(100% - 28px); margin-top: 8px; padding: 10px 12px; font: inherit; text-align: left; cursor: pointer;
+  border: 1px solid var(--bord); border-radius: calc(var(--rayon) * 0.75); background: var(--fond); color: var(--texte);
+}
+.doute .choix { width: 100%; background: var(--carte); }
+.choix-ligne { display: flex; align-items: center; gap: 10px; font-size: 15px; pointer-events: none; }
+.choix-ligne + .choix-ligne { margin-top: 8px; }
+.choix-ligne > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.choix-ligne small { display: block; font-size: 13px; color: var(--discret); }
+.choix-ligne strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .op.verifie > :not(input) { opacity: 0.55; }
 .astuce { margin-top: 10px; font-size: 14px; color: var(--accent-texte); }
 .astuce summary { cursor: pointer; padding: 6px 0; }
