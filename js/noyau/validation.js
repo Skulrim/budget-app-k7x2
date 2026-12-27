@@ -98,6 +98,7 @@ const REGLES = {
     && Array.isArray(x.traites) && x.traites.every(estMois)
     && facultatif(x.frequence, f => FREQUENCES_OK.includes(f))
     && facultatif(x.note, estNote) && facultatif(x.pourMoisSuivant, estBooleen)
+    && facultatif(x.abonnement, estBooleen)
     && (x.type === "virement"
       ? estId(x.depuisId) && estId(x.versId) && x.depuisId !== x.versId
       : (x.sens === "revenu" || x.sens === "depense") && estId(x.compteId) && estIdCategorie(x.categorie)),

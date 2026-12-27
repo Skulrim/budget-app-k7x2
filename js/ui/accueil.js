@@ -1,15 +1,15 @@
-// Pastilles d'onglets (Accueil, Livrets…) et badge « à traiter » de l'Accueil.
+// Pastilles d'onglets (Épargne, Analyse), badge « à traiter » de l'Accueil et raccourcis entre écrans.
 // Chaque groupe de pastilles agit seulement dans sa vue : un panneau = une div .onglet-accueil
 // dont l'id est « onglet- » + le data-onglet de sa pastille.
 
 import { rappels } from "../noyau/rappels.js";
 import { aValider } from "../noyau/recurrences.js";
-import { animerJauges } from "./navigation.js";
+import { afficherVue, animerJauges } from "./navigation.js";
 
 // Nombre de choses qui attendent l'utilisateur : opérations à valider + rappels
 export function afficherBadgeAccueil() {
   const n = aValider().length + rappels().length;
-  const badge = document.getElementById("badge-aujourdhui");
+  const badge = document.getElementById("badge-accueil");
   badge.textContent = n;
   badge.hidden = (n === 0);
 }
@@ -29,5 +29,11 @@ export function initAccueil() {
   document.addEventListener("click", (e) => {
     const bouton = e.target.closest(".pastilles [data-onglet]");
     if (bouton) afficherOnglet(bouton.closest(".vue"), bouton.dataset.onglet);
+    // Raccourci « vue:onglet » (ex. epargne:placements)
+    const raccourci = e.target.closest("[data-aller]");
+    if (!raccourci) return;
+    const [vue, onglet] = raccourci.dataset.aller.split(":");
+    afficherVue(vue);
+    if (onglet) afficherOnglet(document.getElementById("vue-" + vue), onglet);
   });
 }

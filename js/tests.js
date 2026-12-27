@@ -4,6 +4,7 @@
 import { calculerSolde, porteeDuCompte, valeurPlacementAu } from "./noyau/comptes.js";
 import { ajouterMois, ecartMois, jourLisible, moisCourant, moisDecale } from "./noyau/dates.js";
 import { cleDe, etat, migrerCreeLe, sauvegarder } from "./noyau/etat.js";
+import { chargesFixes, fluxDuMois, trajet } from "./noyau/flux.js";
 import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
 import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones.js";
 import { comparaisonMoisPrecedent, depenseDuMois, depensesMensuelles, depensesParCategorie, entreesPour, partDuCommunEstimee } from "./noyau/operations.js";
@@ -556,6 +557,43 @@ test("Projection : versements seuls à 0 %, rendement annuel exact", () => {
     { date: "2027-12-31", valeur: 112000, verse: 102000 });
   egal(fin(projeterPlacements({ ...base, versement: 0, taux: 5 }, "2026-12-31")).valeur, 105000);
   egal(fin(projeterPlacements({ ...base, versement: 0, taux: -5 }, "2026-12-31")).valeur, 95000);
+});
+
+test("Flux du mois : gardé = gagné − dépenses perso − commun, les deux côtés s'équilibrent", () => {
+  repartir();
+  etat.operations = [
+    { ...op("o1", "cperso", "revenu", 200000, "2026-10-28"), pourMoisSuivant: true },
+    op("o2", "cperso", "revenu", 99999, "2026-10-05"), op("o3", "ccommun", "revenu", 70000, "2026-11-05"),
+    op("o4", "cperso", "depense", 50000, "2026-11-10", "loisirs"), op("o5", "ccommun", "depense", 80000, "2026-11-10")];
+  etat.virements = [vir("v1", "cperso", "ccommun", 90000, "2026-11-02"), vir("v2", "cperso", "clivret", 30000, "2026-11-03"),
+    { ...vir("v3", "cperso", "cpea", 5000, "2026-11-29"), pourMoisSuivant: true }];
+  const f = fluxDuMois("2026-11");
+  egal([f.gagne, f.commun, f.totalDepenses, f.epargne, f.reste, f.garde, f.taux], [200000, 90000, 50000, 30000, 30000, 60000, 30]);
+  const total = l => l.reduce((s, x) => s + x.montant, 0);
+  egal([total(trajet(f).arrivees), total(trajet(f).departs)], [200000, 200000]);
+  // Plus de sorties que de revenus, et de l'épargne reprise
+  etat.virements.push(vir("v4", "clivret", "cperso", 40000, "2026-11-20"));
+  etat.operations.push(op("o6", "cperso", "depense", 100000, "2026-11-21"));
+  const g = fluxDuMois("2026-11");
+  egal([g.epargne, g.garde, g.reste], [-10000, -40000, -30000]);
+  egal([total(trajet(g).arrivees), total(trajet(g).departs)], [240000, 240000]);
+  egal(fluxDuMois("2026-06").taux, null, "sans revenu");
+});
+test("Trajet : les petites catégories réunies, rien de perdu", () => {
+  repartir();
+  etat.operations = [op("r", "cperso", "revenu", 100000, "2026-11-01"),
+    ...["a", "b", "c", "d", "e", "f", "g"].map((c, i) => op("o" + i, "cperso", "depense", 1000 * (i + 1), "2026-11-02", c))];
+  const d = trajet(fluxDuMois("2026-11")).departs;
+  egal(d.map(x => [x.type, x.montant]), [["depense", 7000], ["depense", 6000], ["depense", 5000], ["depense", 4000], ["autres", 6000], ["reste", 72000]]);
+});
+test("Coût sur un an des charges fixes", () => {
+  repartir();
+  etat.recurrentes = [recu("r1", { montant: 1000, categorie: "abonnements" }), recu("r2", { montant: 6000, frequence: 12, categorie: "assurances" }),
+    recu("r3", { sens: "revenu" }), recu("r4", { type: "virement", depuisId: "cperso", versId: "ccommun" })];
+  egal(chargesFixes().map(c => [c.r.id, c.parAn, c.abonnement]), [["r1", 12000, true], ["r2", 6000, false]]);
+  etat.recurrentes[0].abonnement = false;
+  etat.recurrentes[1].abonnement = true;
+  egal(chargesFixes().map(c => c.abonnement), [false, true], "le choix passe avant la catégorie");
 });
 
 section("Point de la semaine et réponse après saisie");

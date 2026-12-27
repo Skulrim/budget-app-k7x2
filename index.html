@@ -34,37 +34,16 @@
 
   <main>
     <section id="vue-accueil" class="vue">
-      <div id="onglets-accueil" class="pastilles">
-        <button type="button" data-onglet="aujourdhui" class="actif">Aujourd'hui<b id="badge-aujourdhui" hidden></b></button>
-        <button type="button" data-onglet="evolution">Évolution</button>
-        <button type="button" data-onglet="comptes">Comptes</button>
+      <section id="carte-a-valider"></section>
+      <section id="carte-point"></section>
+      <section id="carte-rappels"></section>
+      <section id="carte-patrimoine"></section>
+      <h2>Ce qu'il restera fin de mois</h2>
+      <div class="previsions">
+        <section id="carte-prevision-commun"></section>
+        <section id="carte-prevision-perso"></section>
       </div>
-
-      <div id="onglet-aujourdhui" class="onglet-accueil">
-        <section id="carte-a-valider"></section>
-        <section id="carte-point"></section>
-        <section id="carte-rappels"></section>
-        <section id="carte-patrimoine"></section>
-        <h2>Ce qu'il restera fin de mois</h2>
-        <div class="previsions">
-          <section id="carte-prevision-commun"></section>
-          <section id="carte-prevision-perso"></section>
-        </div>
-        <button id="ouvrir-prochains" type="button" class="lien-action">Voir les prochains mois</button>
-      </div>
-
-      <div id="onglet-evolution" class="onglet-accueil" hidden>
-        <h2>Évolution de ton argent</h2>
-        <section id="graphique-epargne" class="patrimoine"></section>
-        <h2>Dépenses sur 6 mois</h2>
-        <section id="graphique-mois" class="patrimoine"></section>
-        <section id="carte-bilan" class="patrimoine"></section>
-      </div>
-
-      <div id="onglet-comptes" class="onglet-accueil" hidden>
-        <h2>Mes comptes</h2>
-        <section id="liste-comptes"></section>
-      </div>
+      <button id="ouvrir-prochains" type="button" class="lien-action">Voir les prochains mois</button>
     </section>
 
     <section id="vue-perso" class="vue" hidden>
@@ -96,21 +75,38 @@
       <button type="button" class="lien-action" data-mouvements="commun">Voir tous les mouvements</button>
     </section>
 
-    <section id="vue-livrets" class="vue" hidden>
-      <section id="carte-livrets" class="patrimoine"></section>
-
+    <section id="vue-epargne" class="vue" hidden>
       <div class="pastilles">
-        <button type="button" data-onglet="livrets-liste" class="actif">Livrets</button>
-        <button type="button" data-onglet="livrets-objectifs">Objectifs</button>
+        <button type="button" data-onglet="livrets" class="actif">Livrets</button>
+        <button type="button" data-onglet="placements">Placements</button>
+        <button type="button" data-onglet="objectifs">Objectifs</button>
+        <button type="button" data-onglet="projection">Projection</button>
       </div>
 
-      <div id="onglet-livrets-liste" class="onglet-accueil">
+      <div id="onglet-livrets" class="onglet-accueil">
+        <section id="carte-livrets" class="patrimoine"></section>
         <section id="liste-livrets"></section>
         <h2>Épargne du mois</h2>
         <section id="liste-plans-livrets"></section>
       </div>
 
-      <div id="onglet-livrets-objectifs" class="onglet-accueil" hidden>
+      <div id="onglet-placements" class="onglet-accueil" hidden>
+        <section id="carte-placements" class="patrimoine"></section>
+        <section id="courbe-placements"></section>
+        <h2>PEA et assurance vie</h2>
+        <section id="liste-placements"></section>
+        <div id="bilan-placements"></div>
+        <h2>Versements du mois</h2>
+        <section id="liste-plans-placements"></section>
+        <details class="repliable" id="detail-placements">
+          <summary>Détail de chaque placement</summary>
+          <section id="courbes-placements"></section>
+          <h2>Dernières valeurs notées</h2>
+          <section id="liste-valorisations"></section>
+        </details>
+      </div>
+
+      <div id="onglet-objectifs" class="onglet-accueil" hidden>
         <h2>Matelas de sécurité</h2>
         <div class="saisie">
           <select id="choix-mois-matelas">
@@ -139,34 +135,8 @@
           <section id="liste-mises"></section>
         </div>
       </div>
-    </section>
 
-    <section id="vue-placements" class="vue" hidden>
-      <section id="carte-placements" class="patrimoine"></section>
-
-      <div class="pastilles">
-        <button type="button" data-onglet="placements-valeurs" class="actif">Valeurs</button>
-        <button type="button" data-onglet="placements-evolution">Évolution</button>
-        <button type="button" data-onglet="placements-projection">Projection</button>
-      </div>
-
-      <div id="onglet-placements-valeurs" class="onglet-accueil">
-        <section id="courbe-placements"></section>
-        <h2>PEA et assurance vie</h2>
-        <section id="liste-placements"></section>
-        <div id="bilan-placements"></div>
-        <h2>Versements du mois</h2>
-        <section id="liste-plans-placements"></section>
-      </div>
-
-      <div id="onglet-placements-evolution" class="onglet-accueil" hidden>
-        <h2>Versé ou gagné ?</h2>
-        <section id="courbes-placements"></section>
-        <h2>Historique des valorisations</h2>
-        <section id="liste-valorisations"></section>
-      </div>
-
-      <div id="onglet-placements-projection" class="onglet-accueil" hidden>
+      <div id="onglet-projection" class="onglet-accueil" hidden>
         <h2>Et si tu continues ?</h2>
         <section id="projection-resultat"></section>
         <div id="projection-reglages">
@@ -178,6 +148,32 @@
             <input type="range" id="projection-taux" data-choix="taux" min="-5" max="10" step="0.5"></label>
         </div>
         <p class="mu">C'est une simulation, pas une promesse : le rendement varie et peut être négatif. Impôts et inflation ne sont pas comptés.</p>
+      </div>
+    </section>
+
+    <section id="vue-analyse" class="vue" hidden>
+      <div class="pastilles">
+        <button type="button" data-onglet="mois" class="actif">Mon mois</button>
+        <button type="button" data-onglet="evolution">Évolution</button>
+        <button type="button" data-onglet="abonnements">Abonnements</button>
+      </div>
+
+      <div id="onglet-mois" class="onglet-accueil">
+        <h2>Ce que tu gardes</h2>
+        <section id="carte-flux"></section>
+        <section id="carte-bilan" class="patrimoine"></section>
+      </div>
+
+      <div id="onglet-evolution" class="onglet-accueil" hidden>
+        <h2>Évolution de ton argent</h2>
+        <section id="graphique-epargne" class="patrimoine"></section>
+        <h2>Dépenses sur 6 mois</h2>
+        <section id="graphique-mois" class="patrimoine"></section>
+      </div>
+
+      <div id="onglet-abonnements" class="onglet-accueil" hidden>
+        <h2>Ce que coûtent tes abonnements</h2>
+        <section id="carte-abonnements"></section>
       </div>
     </section>
 
@@ -604,7 +600,7 @@
 <nav class="barre">
   <button type="button" data-vue="accueil" class="actif">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg>
-    <span>Accueil</span>
+    <span>Accueil</span><b id="badge-accueil" hidden></b>
   </button>
   <button type="button" data-vue="perso">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg>
@@ -614,13 +610,13 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>
     <span>Commun</span>
   </button>
-  <button type="button" data-vue="livrets">
+  <button type="button" data-vue="epargne">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12"/><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4"/></svg>
-    <span>Livrets</span>
+    <span>Épargne</span>
   </button>
-  <button type="button" data-vue="placements">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l16 0"/><path d="M4 15l4 -6l4 2l4 -5l4 4"/></svg>
-    <span>Placements</span>
+  <button type="button" data-vue="analyse">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16v-4M12 16v-10M18 16v-7"/></svg>
+    <span>Analyse</span>
   </button>
 </nav>
 

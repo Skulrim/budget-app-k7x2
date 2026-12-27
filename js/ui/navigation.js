@@ -22,10 +22,10 @@ export function animerJauges() {
   }
 }
 
-const VUES = ["accueil", "perso", "commun", "livrets", "placements", "reglages", "mouvements", "verification", "prochains"];
+const VUES = ["accueil", "perso", "commun", "epargne", "analyse", "reglages", "mouvements", "verification", "prochains"];
 const SECONDAIRES = ["reglages", "mouvements", "verification", "prochains"]; // « Retour » ramène à la vue d'avant
 
-const TITRES = { perso: "Perso", commun: "Commun", livrets: "Livrets", placements: "Placements",
+const TITRES = { perso: "Perso", commun: "Commun", epargne: "Épargne", analyse: "Analyse",
   reglages: "Réglages", mouvements: "Mouvements", verification: "Vérification", prochains: "Prochains mois" };
 
 // En haut de la page : le nom de l'écran, ou le mois en cours sur l'accueil
@@ -36,7 +36,7 @@ export function afficherTitre(nom) {
 
 let vuePrecedente = "accueil";
 
-// Une vue à pastilles (Accueil, Livrets, Placements) revient sur sa première pastille quand on la quitte
+// Une vue à pastilles (Épargne, Analyse) revient sur sa première pastille quand on la quitte
 function reinitialiserPastilles(vue) {
   const boutons = vue.querySelectorAll(".pastilles button");
   if (boutons.length === 0) return;
@@ -72,7 +72,8 @@ export function afficherVue(nom) {
   if (!SECONDAIRES.includes(nom)) vuePrecedente = nom;
   for (const v of VUES) {
     const section = document.getElementById("vue-" + v);
-    if (v !== nom && !section.hidden) reinitialiserPastilles(section); // la vue qu'on quitte
+    // Un détour (Réglages, Mouvements…) garde la pastille ouverte : « Retour » y ramène
+    if (v !== nom && !SECONDAIRES.includes(nom)) reinitialiserPastilles(section);
     section.hidden = (v !== nom);
   }
   if (nom !== "reglages") {

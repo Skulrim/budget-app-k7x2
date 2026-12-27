@@ -248,6 +248,28 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 .courbe-legende .trait-verse { border-top: 2px dashed var(--discret); }
 .courbe-gain { margin-top: 8px; font-size: 15px; font-weight: 600; }
 #bilan-placements .op > span { font-size: 15px; margin-top: 0; font-weight: 600; }
+button.legende-ligne { width: 100%; min-height: 40px; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.barre button { position: relative; }
+.barre b {
+  position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--alerte); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+#detail-placements, #choix-abonnements { margin-top: 28px; border-top: 1px solid var(--bord); }
+label.op { cursor: pointer; }
+/* Ce que tu gardes, trajet de l'argent */
+.flux-mois button { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.flux-mois .histo-zone, .flux-mois .histo-barre { width: 100%; }
+.trajet-source { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 8px; font-size: 15px; }
+.trajet { display: grid; grid-template-columns: 130px 1fr; gap: 12px; }
+.trajet svg { display: block; }
+.trajet .ruban { opacity: 0.32; }
+.trajet .f1 { fill: var(--s1); } .trajet .f2 { fill: var(--s2); } .trajet .f3 { fill: var(--s3); }
+.trajet .f4 { fill: var(--s4); } .trajet .f6 { fill: var(--s6); }
+.trajet-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 1.25; }
+.trajet-ligne > div { min-width: 0; }
+.trajet-ligne span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trajet-ligne small { color: var(--discret); font-size: 13px; }
+.trajet-ligne strong, .trajet-source strong { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .courbe.tactile { touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; }
 .courbe-repere[hidden] { display: none; }
 .courbe-repere line { stroke: var(--discret); stroke-width: 1; }
@@ -371,6 +393,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 .pastilles, .bascule { display: flex; gap: 24px; border-bottom: 1px solid var(--bord); }
 .pastilles { margin-top: 8px; }
 .bascule { margin-bottom: 8px; }
+#vue-epargne .pastilles { gap: 8px; justify-content: space-between; }
 .pastilles button, .bascule button {
   background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
   min-height: 44px; padding: 0; color: var(--discret); font-size: 15px; font-weight: 500; cursor: pointer;

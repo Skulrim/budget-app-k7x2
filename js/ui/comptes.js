@@ -13,6 +13,9 @@ import { remplirChoixCategories, remplirChoixComptes } from "./selecteurs.js";
 // Couleur de chaque type de compte (numéro de la palette --s1 à --s6 du thème)
 const COULEUR_TYPE = { "pea": 1, "livret": 2, "assurance-vie": 3, "courant": 4 };
 
+// Où trouver le détail de chaque type de compte
+const ECRAN_TYPE = { "pea": "epargne:placements", "assurance-vie": "epargne:placements", "livret": "epargne:livrets", "courant": "perso" };
+
 function detailPlacement(compte) {
   const verse = netVerse(compte);
   const gain = valeurEstimee(compte) - verse;
@@ -39,25 +42,7 @@ function dessinerComptes(idZone, filtre) {
     </div>`).join("");
 }
 
-function dessinerComptesParType() {
-  const zone = document.getElementById("liste-comptes");
-  const types = [...new Set(comptesActifs().map(c => c.type))]
-    .sort((a, b) => ordreType(a) - ordreType(b));
-  let html = "";
-  types.forEach((type, i) => {
-    html += `
-      <div class="ligne groupe">
-        <span>${echapper(NOMS_TYPES[type] || type)}</span>
-        <strong>${centimesVersEuros(totalPar(c => c.type === type))}</strong>
-      </div>
-      <div id="groupe-${i}"></div>`;
-  });
-  zone.innerHTML = html;
-  types.forEach((type, i) => dessinerComptes("groupe-" + i, c => c.type === type));
-}
-
 export function afficherComptes() {
-  dessinerComptesParType();
   dessinerComptes("liste-comptes-perso",
     c => c.type === "courant" && c.proprietaire !== "commun" && (!compteAffiche() || c.id === compteAffiche()));
   dessinerComptes("liste-comptes-commun",
@@ -214,10 +199,10 @@ export function afficherPatrimoine() {
   const barre = positifs.map(p =>
     `<i class="pt${COULEUR_TYPE[p.type] || 6}" style="width:${(p.montant / base * 100).toFixed(1)}%"></i>`).join("");
   const legende = parts.map(p => `
-    <div class="legende-ligne">
+    <button type="button" class="legende-ligne" data-aller="${ECRAN_TYPE[p.type] || "perso"}">
       <i class="point pt${COULEUR_TYPE[p.type] || 6}"></i><span>${echapper(NOMS_TYPES[p.type] || p.type)}</span>
       <strong>${centimesVersEuros(p.montant)}</strong>
-    </div>`).join("");
+    </button>`).join("");
 
   document.getElementById("carte-patrimoine").innerHTML = `
     <div class="total-page">

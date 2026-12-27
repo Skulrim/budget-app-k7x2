@@ -10,8 +10,8 @@ En ligne : https://skulrim.github.io/budget-app-k7x2/
 - **Saisie rapide** (bouton +) : dépenses, revenus et virements, avec catégories en puces.
 - **Récurrents** : loyer, salaire, abonnements, virements… à valider chaque mois (ou trimestre, semestre, année).
 - **Prévision de fin de mois**, budgets par catégorie, bilan mensuel.
-- **Livrets** : matelas de sécurité (en mois de dépenses perso), objectifs d'achat, provisions pour les dépenses rares.
-- **Placements** (PEA, assurance vie) : valorisations et courbes.
+- **Épargne** : livrets, placements (PEA, assurance vie) avec courbes et projection, matelas de sécurité (en mois de dépenses perso), objectifs d'achat, provisions pour les dépenses rares.
+- **Analyse** : ce qu'on garde chaque mois, trajet de l'argent, évolution, coût des abonnements.
 - **Synchronisation** entre appareils et avec l'autre personne du foyer.
 - **Sauvegarde** : export / import JSON, export CSV des mouvements pour Excel.
 

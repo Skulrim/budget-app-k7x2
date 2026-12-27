@@ -253,6 +253,7 @@ function enregistrerRecurrence() {
       montant: montant, jour: jour, frequence: frequence, note: note,
       debut: debut, traites: ancien.traites || []
     };
+    if (ancien.abonnement !== undefined) etat.recurrentes[i].abonnement = ancien.abonnement;
     fermerFenetre();
     montrerNotif("Récurrent modifié" + remarque);
     sauvegarder();
