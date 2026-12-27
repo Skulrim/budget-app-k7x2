@@ -187,8 +187,8 @@ export async function demarrerCloud(utilisateur, mesRappels) {
   if (!inscrit) {
     inscrit = true;
     surSauvegarde(() => {
-      planifierPush("perso", 2000);
-      planifierPush("commun", 2000);
+      planifierPush("perso", 500);
+      planifierPush("commun", 500);
     });
   }
   demarrerCanal("perso");
@@ -196,6 +196,10 @@ export async function demarrerCloud(utilisateur, mesRappels) {
 
 function demarrerCanal(nom) {
   canaux[nom] = nouveauCanal();
+  ecouter(nom);
+}
+
+function ecouter(nom) {
   const m = lireMeta()[nom];
   let depuis = Math.max(0, (m.dernierPull || 0) - MARGE_LECTURE);
   // Appareil tout juste mis à jour : on relit tout une fois, mais seulement pour les nouvelles listes
@@ -358,8 +362,26 @@ async function purgerCommunDuPrive() {
   } catch (e) { /* sans gravité : sera retenté au prochain démarrage */ }
 }
 
-// À appeler quand la connexion revient ou quand l'appli repasse au premier plan
-export function relancer() {
+// L'appli passe à l'arrière-plan : le téléphone peut la figer d'un instant à l'autre.
+// Ce qui vient d'être saisi part tout de suite, sinon l'autre personne ne le verrait qu'à la prochaine ouverture.
+export function envoyerMaintenant() {
+  for (const nom of Object.keys(canaux)) {
+    const c = canaux[nom];
+    if (!c.premier) continue;
+    clearTimeout(c.minuterie);
+    pousser(nom);
+  }
+}
+
+// À appeler quand la connexion revient ou quand l'appli repasse au premier plan.
+// relire : la réception en direct a pu se couper pendant la pause, on la rouvre.
+export function relancer(relire = false) {
+  for (const nom of relire ? Object.keys(canaux) : []) {
+    const c = canaux[nom];
+    if (!c.arreter || !c.premier) continue; // canal refusé, ou premier chargement encore en cours
+    c.arreter();
+    ecouter(nom);
+  }
   planifierPush("perso", 500);
   planifierPush("commun", 500);
 }

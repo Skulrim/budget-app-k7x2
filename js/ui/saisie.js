@@ -3,7 +3,7 @@
 import { aujourdhui, ajouterMois, dateValide } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
-import { FREQUENCES } from "../noyau/recurrences.js";
+import { FREQUENCES, dejaTraite, nouvelleEcheance } from "../noyau/recurrences.js";
 import { rafraichir } from "../rendu.js";
 import { montrerNotif, supprimerAvecAnnulation } from "./notifications.js";
 import { repondreOperation, repondreVirement } from "./reponse.js";
@@ -21,7 +21,25 @@ function marqueMoisSuivant() {
   return r && r.pourMoisSuivant ? { pourMoisSuivant: true } : {};
 }
 
+// Récurrent validé sur l'autre téléphone pendant que la fenêtre était ouverte : on n'écrit rien de plus
+function valideEntreTemps() {
+  const r = edition.recurrence && etat.recurrentes.find(x => x.id === edition.recurrence.id);
+  if (!r || !dejaTraite(r, edition.recurrence.mois)) return false;
+  document.getElementById("panneau-saisie").hidden = true;
+  preparerSaisie();
+  montrerNotif("Déjà validé sur l'autre téléphone");
+  return true;
+}
+
+// Identifiant de la nouvelle écriture : celui de l'échéance si on valide un récurrent
+function identite(prefixe, type) {
+  const r = edition.recurrence && etat.recurrentes.find(x => x.id === edition.recurrence.id);
+  return r && (r.type === "virement") === (type === "virement")
+    ? nouvelleEcheance(r, edition.recurrence.mois) : nouvelEnregistrement(prefixe);
+}
+
 function ajouterVirement() {
+  if (valideEntreTemps()) return;
   const montant = eurosVersCentimes(document.getElementById("virement-montant").value);
   const date = document.getElementById("date-virement").value;
   const depuis = document.getElementById("virement-depuis").value;
@@ -52,7 +70,7 @@ function ajouterVirement() {
     const v = etat.virements.find(x => x.id === edition.virement);
     if (v) Object.assign(v, champs);
   } else {
-    etat.virements.push({ ...nouvelEnregistrement("v"), ...champs });
+    etat.virements.push({ ...identite("v", "virement"), ...champs });
   }
   marquerRecurrenceTraitee();
   const nouveau = edition.virement ? null : etat.virements[etat.virements.length - 1];
@@ -126,6 +144,7 @@ function marquerRecurrenceTraitee() {
 }
 
 function ajouterOperation() {
+  if (valideEntreTemps()) return;
   const montant = eurosVersCentimes(document.getElementById("montant").value);
   const date = document.getElementById("date-operation").value;
   const compteId = document.getElementById("choix-compte").value;
@@ -162,7 +181,7 @@ function ajouterOperation() {
     const op = etat.operations.find(o => o.id === edition.operation);
     if (op) Object.assign(op, champs);
   } else {
-    nouvelle = { ...nouvelEnregistrement("o"), ...champs };
+    nouvelle = { ...identite("o", "operation"), ...champs };
     etat.operations.push(nouvelle);
     if (frequence > 0) {
       // L'opération du jour est déjà saisie : le récurrent démarre à la prochaine échéance

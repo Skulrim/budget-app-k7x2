@@ -4,7 +4,7 @@ import { effacerDonneesLocales } from "../noyau/etat.js";
 import { echapper } from "../noyau/outils.js";
 import { rafraichirTout } from "../rendu.js";
 import { connecter, deconnecter, demarrerAuth, estConfigure, utilisateur } from "../synchro/auth.js";
-import { arreterCloud, demarrerCloud, oublierCompteDeLAppareil, relancer } from "../synchro/cloud.js";
+import { arreterCloud, demarrerCloud, envoyerMaintenant, oublierCompteDeLAppareil, relancer } from "../synchro/cloud.js";
 import { exporterSauvegarde } from "./sauvegarde.js";
 import { remplirChoixCategories, remplirChoixComptes } from "./selecteurs.js";
 
@@ -144,9 +144,15 @@ export function initConnexion() {
   document.getElementById("bouton-deconnexion").addEventListener("click", () => {
     deconnecter().catch(() => {});
   });
-  window.addEventListener("online", relancer);
+  window.addEventListener("online", () => relancer(true));
+  let cacheeDepuis = 0;
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) relancer();
+    if (document.hidden) {
+      cacheeDepuis = Date.now();
+      envoyerMaintenant();
+    } else {
+      relancer(Date.now() - cacheeDepuis > 10000);
+    }
   });
   if (!estConfigure()) {
     afficherConnexion();

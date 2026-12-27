@@ -19,6 +19,18 @@ export function echeanceCeMois(r, mois) {
   return ecart >= 0 && ecart % (r.frequence || 1) === 0;
 }
 
+// Identifiant de ce que crée la validation d'un récurrent pour un mois : toujours le même.
+// Si vos deux téléphones valident sans s'être encore synchronisés, il ne reste qu'une seule écriture.
+export function nouvelleEcheance(r, mois) {
+  return { id: (r.type === "virement" ? "v" : "o") + r.id + mois.replace("-", ""), creeLe: Date.now() };
+}
+
+// Déjà validé (ou passé), ici ou sur l'autre téléphone ?
+export function dejaTraite(r, mois) {
+  const id = nouvelleEcheance(r, mois).id;
+  return r.traites.includes(mois) || (r.type === "virement" ? etat.virements : etat.operations).some(x => x.id === id);
+}
+
 export function aValider() {
   const liste = [];
   for (const r of etat.recurrentes) {
@@ -29,7 +41,7 @@ export function aValider() {
     });
     if (indisponible) continue;
     for (const mois of moisEntre(r.debut, moisCourant())) {
-      if (!echeanceCeMois(r, mois) || r.traites.includes(mois)) continue;
+      if (!echeanceCeMois(r, mois) || dejaTraite(r, mois)) continue;
       const date = dateEcheance(mois, r.jour);
       if (date <= aujourdhui()) liste.push({ r: r, mois: mois, date: date });
     }

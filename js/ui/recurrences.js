@@ -5,7 +5,7 @@ import { dateEcheance, dateLisible, moisCourant, moisDecale, nomMois } from "../
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
-import { FREQUENCES, aValider } from "../noyau/recurrences.js";
+import { FREQUENCES, aValider, dejaTraite, nouvelleEcheance } from "../noyau/recurrences.js";
 import { rafraichir } from "../rendu.js";
 import { montrerNotif, supprimerAvecAnnulation } from "./notifications.js";
 import { afficherFormulaire, edition, preparerSaisie } from "./saisie.js";
@@ -312,7 +312,7 @@ export function initRecurrences() {
     if (!id) return;
     const r = etat.recurrentes.find(x => x.id === id);
     const mois = e.target.dataset.mois;
-    if (!r || r.traites.includes(mois)) return;
+    if (!r || dejaTraite(r, mois)) return;
     const act = e.target.dataset.act;
     if (act === "modifier") {
       ouvrirRecurrence(r, mois);
@@ -325,14 +325,14 @@ export function initRecurrences() {
       const suivant = r.pourMoisSuivant ? { pourMoisSuivant: true } : {};
       if (r.type === "virement") {
         etat.virements.push({
-          ...nouvelEnregistrement("v"), depuisId: r.depuisId, versId: r.versId,
+          ...nouvelleEcheance(r, mois), depuisId: r.depuisId, versId: r.versId,
           montant: r.montant, date: date, note: r.note || "", ...suivant
         });
         const nouveau = etat.virements[etat.virements.length - 1];
         repondre = () => repondreVirement(nouveau);
       } else {
         etat.operations.push({
-          ...nouvelEnregistrement("o"), compteId: r.compteId, sens: r.sens, montant: r.montant,
+          ...nouvelleEcheance(r, mois), compteId: r.compteId, sens: r.sens, montant: r.montant,
           date: date, categorie: r.categorie, note: r.note || "", ...suivant
         });
         const nouvelle = etat.operations[etat.operations.length - 1];

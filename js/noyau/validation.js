@@ -25,7 +25,9 @@ export function etatValide(e) {
     && (e.valorisations || []).every(v => idOk(v.id) && dateOk(v.date)
       && Number.isInteger(v.valeur) && ids.has(v.compteId))
       && (e.reglages === undefined || ([3, 4, 5, 6].includes(e.reglages.moisMatelas)
-         && (e.reglages.dernierExport === undefined || dateOk(e.reglages.dernierExport))))
+         && (e.reglages.dernierExport === undefined || dateOk(e.reglages.dernierExport))
+         && (e.reglages.partCommun === undefined || (Number.isInteger(e.reglages.partCommun)
+           && e.reglages.partCommun >= 0 && e.reglages.partCommun <= 100))))
       && (e.objectifs || []).every(o => idOk(o.id) && montantOk(o.cible))
     && (e.misesDeCote || []).every(m => idOk(m.id) && dateOk(m.date)
       && Number.isInteger(m.montant) && m.montant !== 0

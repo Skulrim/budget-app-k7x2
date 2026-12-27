@@ -4,9 +4,11 @@ import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
 import { comptesActifs, estPlacement, netVerse, valeurEstimee } from "../noyau/comptes.js";
-import { bilanAnnuel, seriePlacement, verseAu } from "../noyau/placements.js";
-import { dateLisible, enJours } from "../noyau/dates.js";
+import { bilanAnnuel, debutSuivi, seriePlacement, verseAu } from "../noyau/placements.js";
+import { aujourdhui, dateLisible, enJours } from "../noyau/dates.js";
+import { choisirPeriode, periodesUtiles, serieTotale } from "../noyau/patrimoine.js";
 import { rafraichir } from "../rendu.js";
+import { htmlCourbe, htmlPeriodes } from "./courbe.js";
 import { supprimerAvecAnnulation } from "./notifications.js";
 
 // Bandeau du haut : valeur totale des placements, gain et total versé
@@ -31,6 +33,35 @@ export function afficherBandeauPlacements() {
         <div class="petit">Gain ${signe} ${centimesVersEuros(Math.abs(gain))}${pct}, pour ${centimesVersEuros(verse)} versés</div>
     </div>`;
 }
+// Sous le total : la courbe de tous les placements réunis, et ce qui a été gagné sur la période
+let periode = "tout";
+
+export function afficherCourbeTotale() {
+  const zone = document.getElementById("courbe-placements");
+  const comptes = comptesActifs().filter(estPlacement);
+  const debut = comptes.map(c => debutSuivi(c)).sort()[0];
+  if (!debut || debut === aujourdhui()) {
+    zone.innerHTML = "";
+    return;
+  }
+  const p = choisirPeriode(periode, debut);
+  const points = serieTotale(comptes, p.debut);
+  const premier = points[0], dernier = points[points.length - 1];
+  const verse = dernier.verse - premier.verse;
+  const gain = dernier.valeur - premier.valeur - verse;
+  const colore = montant => `<b class="${montant >= 0 ? "succes" : "texte-alerte"}">${montant >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(montant))}</b>`;
+  const texte = (titre, detail) => `<div>${titre}</div><div class="mu">${detail}</div>`;
+  zone.innerHTML = htmlCourbe("placements", {
+    points, avecVerse: true,
+    titre: "Placements : " + centimesVersEuros(dernier.valeur),
+    repos: texte(`${colore(gain)} ${gain >= 0 ? "gagnés" : "perdus"} depuis le ${dateLisible(p.debut)}`,
+      verse === 0 ? "Aucun versement sur la période"
+        : `${verse > 0 ? "Et" : "Retiré :"} ${centimesVersEuros(Math.abs(verse))}${verse > 0 ? " versés" : ""}`),
+    lire: x => texte(`<b>${centimesVersEuros(x.valeur)}</b> le ${dateLisible(x.date)}`,
+      `${centimesVersEuros(x.verse)} versés, ${colore(x.valeur - x.verse)}`)
+  }) + htmlPeriodes(periodesUtiles(debut), p.id);
+}
+
 // Enregistre la valeur actuelle d'un placement. Renvoie { ok, message } : sert au bloc du bas et à la fenêtre de l'onglet.
 export function ajouterValorisation(compteId, texteValeur) {
   const valeur = eurosVersCentimes(texteValeur);
@@ -150,6 +181,12 @@ export function afficherValorisations() {
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initPlacements() {
+  document.getElementById("courbe-placements").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-periode]");
+    if (!b) return;
+    periode = b.dataset.periode;
+    afficherCourbeTotale();
+  });
   document.getElementById("liste-valorisations").addEventListener("click", (e) => {
     const id = e.target.dataset.id;
     if (!id) return;

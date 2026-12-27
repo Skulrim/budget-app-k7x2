@@ -46,7 +46,7 @@ export function premiereUtilisation() {
   return moments.length > 0 ? dateDuMoment(Math.min(...moments)) : null;
 }
 
-function soldeAu(compte, date) {
+export function soldeAu(compte, date) {
   if (estPlacement(compte)) return valeurPlacementAu(compte, date);
   let solde = compte.soldeDepart;
   for (const op of etat.operations) {

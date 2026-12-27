@@ -7,7 +7,7 @@ import { FREQUENCES, provisions } from "../noyau/recurrences.js";
 import { icone } from "../noyau/icones.js";
 import { totalEnveloppes, totalMisDeCote, virementsVersLeMois } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
-import { depensesMensuelles } from "../noyau/operations.js";
+import { depensesMensuelles, partDuCommunEstimee } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, normaliser, nouvelEnregistrement } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
 import { montrerNotif, supprimerAvecAnnulation } from "./notifications.js";
@@ -46,9 +46,19 @@ export function afficherMatelas() {
   const zone = document.getElementById("carte-matelas");
   const mois = etat.reglages.moisMatelas;
   document.getElementById("choix-mois-matelas").value = String(mois);
-  const ref = depensesMensuelles();
+  // Ma part du commun : choisie, sinon d'après les versements de chacun, sinon la moitié
+  const choisie = etat.reglages.partCommun;
+  const estimee = partDuCommunEstimee();
+  const part = choisie ?? estimee ?? 50;
+  const choixPart = document.getElementById("choix-part-commun");
+  choixPart.hidden = !comptesActifs().some(c => c.type === "courant" && porteeDuCompte(c.id) === "commun");
+  choixPart.options[0].textContent = estimee === null
+    ? "Ma part du commun : 50 % (par défaut)"
+    : `Ma part du commun : ${estimee} % (calculée)`;
+  choixPart.value = choisie === undefined ? "" : String(choisie);
+  const ref = depensesMensuelles(part);
   if (ref.montant <= 0) {
-    zone.innerHTML = `<div class="mu">Ajoute des dépenses perso, des budgets perso ou un virement récurrent vers le commun pour calculer ton objectif.</div>`;
+    zone.innerHTML = `<div class="mu">Ajoute des dépenses ou des budgets pour calculer ton objectif.</div>`;
     return;
   }
   const livrets = Math.max(0, totalPar(estLivretPerso) - totalEnveloppes());
@@ -65,9 +75,9 @@ export function afficherMatelas() {
     ${atteint
       ? `<div class="succes">Objectif atteint</div>`
       : `<div class="mu">Il manque ${centimesVersEuros(cible - livrets)}</div>`}
-    <div class="mu">Basé sur ${echapper(ref.source)} : ${centimesVersEuros(ref.montant)} par mois</div>
-    ${ref.versements > 0
-      ? `<div class="mu">Dont ${centimesVersEuros(ref.perso)} de dépenses perso et ${centimesVersEuros(ref.versements)} versés au commun</div>`
+    <div class="mu">${ref.historique ? "Tes dépenses, en moyenne" : "D'après tes budgets"} : ${centimesVersEuros(ref.montant)} par mois</div>
+    ${ref.commun > 0
+      ? `<div class="mu">${centimesVersEuros(ref.perso)} perso + ${centimesVersEuros(ref.commun)} pour ta part du commun (${part} %)</div>`
       : ""}`;
 }
 
@@ -294,6 +304,16 @@ function supprimerObjectif(e) {
 export function initEpargne() {
   document.getElementById("choix-mois-matelas").addEventListener("change", (e) => {
     etat.reglages.moisMatelas = Number(e.target.value);
+    sauvegarder();
+    rafraichir();
+  });
+  const choixPart = document.getElementById("choix-part-commun");
+  choixPart.innerHTML = `<option value=""></option><option value="0">Ne pas compter le commun</option>`
+    + Array.from({ length: 20 }, (_, i) => (i + 1) * 5)
+      .map(p => `<option value="${p}">Ma part du commun : ${p} %</option>`).join("");
+  choixPart.addEventListener("change", (e) => {
+    if (e.target.value === "") delete etat.reglages.partCommun;
+    else etat.reglages.partCommun = Number(e.target.value);
     sauvegarder();
     rafraichir();
   });

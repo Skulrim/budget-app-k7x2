@@ -1,11 +1,12 @@
 // Graphiques : répartition des dépenses, courbe d'épargne, histogramme sur 6 mois.
 
 import { nomCategorie } from "../noyau/categories.js";
-import { moisCourant, moisCourt, moisDecale, moisEntre } from "../noyau/dates.js";
-import { serieEpargne } from "../noyau/epargne.js";
+import { aujourdhui, dateLisible, moisCourant, moisDecale, moisEntre } from "../noyau/dates.js";
 import { etat } from "../noyau/etat.js";
 import { comparaisonMoisPrecedent, depensesParCategorie, variationPourcent } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, eurosRonds, somme } from "../noyau/outils.js";
+import { choisirPeriode, periodesUtiles, premierJour, serieTotale } from "../noyau/patrimoine.js";
+import { htmlCourbe, htmlPeriodes } from "./courbe.js";
 import { cliquerBudget } from "./mouvements.js";
 import { compteAffiche } from "./ongletsBanque.js";
 
@@ -72,42 +73,37 @@ export function afficherRepartition() {
   }
 }
 
+// Évolution de l'argent : tous les comptes, ou seulement l'épargne et les placements
+let contenu = "tout";
+let periode = "3m";
+
 export function afficherCourbeEpargne() {
   const zone = document.getElementById("graphique-epargne");
-  const serie = serieEpargne();
-  if (serie.length < 2) {
-    zone.innerHTML = `<div class="mu">La courbe apparaîtra dès que tu auras deux mois d'historique.</div>`;
+  const debut = premierJour();
+  if (debut === aujourdhui()) {
+    zone.innerHTML = `<div class="mu">La courbe apparaîtra dès demain.</div>`;
     return;
   }
-  const L = 300, H = 110, marge = 8;
-  const valeurs = serie.map(p => p.valeur);
-  let min = Math.min(...valeurs);
-  let max = Math.max(...valeurs);
-  const ecart = (max - min) || Math.max(1, Math.abs(max) * 0.1);
-  min -= ecart * 0.15;
-  max += ecart * 0.15;
-  const x = i => marge + i * (L - 2 * marge) / (serie.length - 1);
-  const y = v => H - marge - (v - min) / (max - min) * (H - 2 * marge);
-  const points = serie.map((p, i) => x(i).toFixed(1) + "," + y(p.valeur).toFixed(1));
-  const ligne = "M" + points.join(" L");
-  const aire = ligne + " L" + x(serie.length - 1).toFixed(1) + "," + H
-    + " L" + x(0).toFixed(1) + "," + H + " Z";
-  const cercles = serie.map((p, i) =>
-    `<circle class="courbe-point" cx="${x(i).toFixed(1)}" cy="${y(p.valeur).toFixed(1)}" r="3"/>`).join("");
-  const premier = serie[0];
-  const dernier = serie[serie.length - 1];
-  const delta = dernier.valeur - premier.valeur;
-  const signe = delta >= 0 ? "+" : "−";
+  // Comptes archivés compris : ils gardent leur historique
+  const comptes = etat.comptes.filter(c => c.type !== "externe" && (contenu === "tout" || c.type !== "courant"));
+  const p = choisirPeriode(periode, debut);
+  const points = serieTotale(comptes, p.debut);
+  const dernier = points[points.length - 1];
+  const delta = dernier.valeur - points[0].valeur;
+  const texte = (point, detail) => `
+    <div class="moyen">${centimesVersEuros(point.valeur)}</div>
+    <div class="mu">${detail}</div>`;
+  const choix = [["tout", "Tous les comptes"], ["epargne", "Épargne et placements"]];
   zone.innerHTML = `
-    <div class="mu">Épargne et placements</div>
-    <div class="moyen">${centimesVersEuros(dernier.valeur)}</div>
-    <div class="mu">${signe} ${centimesVersEuros(Math.abs(delta))} depuis ${moisCourt(premier.mois)} (versements inclus)</div>
-    <svg class="courbe" viewBox="0 0 ${L} ${H}" role="img" aria-label="Évolution de l'épargne">
-      <path class="courbe-aire" d="${aire}"/>
-      <path class="courbe-ligne" pathLength="1" d="${ligne}"/>
-      ${cercles}
-    </svg>
-    <div class="courbe-axe"><span>${moisCourt(premier.mois)}</span><span>${moisCourt(dernier.mois)}</span></div>`;
+    <div class="periodes contenu">${choix.map(([id, nom]) =>
+      `<button type="button" data-contenu="${id}" class="${id === contenu ? "actif" : ""}" aria-pressed="${id === contenu}">${nom}</button>`).join("")}</div>`
+    + htmlCourbe("argent", {
+      points,
+      titre: "Évolution : " + centimesVersEuros(dernier.valeur),
+      repos: texte(dernier, `<b class="${delta >= 0 ? "succes" : "texte-alerte"}">${delta >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(delta))}</b> depuis le ${dateLisible(p.debut)}`),
+      lire: point => texte(point, "le " + dateLisible(point.date))
+    })
+    + htmlPeriodes(periodesUtiles(debut), p.id);
 }
 
 export function afficherHistogrammeMois() {
@@ -161,4 +157,11 @@ export function afficherHistogrammeMois() {
 export function initGraphiques() {
   document.getElementById("graphique-perso").addEventListener("click", cliquerBudget);
   document.getElementById("graphique-commun").addEventListener("click", cliquerBudget);
+  document.getElementById("graphique-epargne").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.contenu) contenu = b.dataset.contenu;
+    if (b.dataset.periode) periode = b.dataset.periode;
+    afficherCourbeEpargne();
+  });
 }

@@ -6,15 +6,16 @@ import { ajouterMois, ecartMois, jourLisible, moisCourant, moisDecale } from "./
 import { cleDe, etat, migrerCreeLe, sauvegarder } from "./noyau/etat.js";
 import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
 import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones.js";
-import { comparaisonMoisPrecedent, depenseDuMois, depensesMensuelles, depensesParCategorie, entreesPour } from "./noyau/operations.js";
+import { comparaisonMoisPrecedent, depenseDuMois, depensesMensuelles, depensesParCategorie, entreesPour, partDuCommunEstimee } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
 import { bilanAnnuel, seriePlacement, verseAu } from "./noyau/placements.js";
+import { choisirPeriode, periodesUtiles, projeterPlacements, serieTotale } from "./noyau/patrimoine.js";
 import { comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pistesEcart, pointer, rapprocher, rapprocherAjouts } from "./noyau/pointage.js";
 import { enregistrerPoint, serieDePoints } from "./noyau/pointSemaine.js";
 import { calculerPrevision } from "./noyau/prevision.js";
 import { recurrentsAVenir } from "./noyau/previsionBudgets.js";
 import { projeter } from "./noyau/projection.js";
-import { prochaineEcheance, provisions } from "./noyau/recurrences.js";
+import { aValider, dejaTraite, nouvelleEcheance, prochaineEcheance, provisions } from "./noyau/recurrences.js";
 import { reponseOperation, reponseVirement } from "./noyau/reponse.js";
 import { enregistrementValide } from "./noyau/validation.js";
 
@@ -172,27 +173,29 @@ test("Mouvements, dépenses et comparaison d'une seule banque", () => {
 
 // ===== Matelas =====
 section("Matelas de sécurité");
-test("Besoins = dépenses perso + versements nets au commun (pas les dépenses du commun)", () => {
+test("Besoins = dépenses perso + ma part des dépenses du commun, sans les virements", () => {
   repartir();
+  etat.comptes.push({ id: "xautre", nom: "Autre", type: "externe", proprietaire: "commun", soldeDepart: 0, creeLe: 1, modifieLe: 1 });
+  egal(partDuCommunEstimee(), null, "aucun versement");
   for (let n = 1; n <= 3; n++) {
     const m = moisDecale(-n);
     etat.operations.push(op("p" + n, "cperso", "depense", 50000, m + "-10"));
     etat.operations.push(op("c" + n, "ccommun", "depense", 120000, m + "-11"));
-    etat.virements.push(vir("vc" + n, "cperso", "ccommun", 60000, m + "-01"));
+    etat.virements.push(vir("vc" + n, "cperso", "ccommun", 65000, m + "-01"));
     etat.virements.push(vir("vr" + n, "ccommun", "cperso", 5000, m + "-20"));
     etat.virements.push(vir("vl" + n, "cperso", "clivret", 20000, m + "-02"));
   }
-  const r = depensesMensuelles();
-  egal([r.perso, r.versements, r.montant], [50000, 55000, 105000]);
+  egal(partDuCommunEstimee(), null, "l'autre personne n'apparaît pas");
+  for (let n = 1; n <= 3; n++) etat.virements.push(vir("va" + n, "xautre", "ccommun", 90000, moisDecale(-n) + "-01"));
+  egal(partDuCommunEstimee(), 40);
+  const r = depensesMensuelles(40);
+  egal([r.perso, r.commun, r.montant], [50000, 48000, 98000]);
+  egal(depensesMensuelles(0).montant, 50000, "sans le commun");
 });
-test("Sans historique : budgets perso + virements récurrents vers le commun ramenés au mois", () => {
+test("Sans historique : budgets perso + ma part des budgets du commun", () => {
   repartir();
-  etat.budgets = [{ portee: "perso", categorie: "loisirs", montant: 20000, modifieLe: 1 }, { portee: "commun", categorie: "courses", montant: 99999, modifieLe: 1 }];
-  etat.recurrentes = [
-    { id: "r1", creeLe: 1, type: "virement", depuisId: "cperso", versId: "ccommun", montant: 60000, jour: 1, frequence: 1, debut: moisCourant(), traites: [] },
-    { id: "r2", creeLe: 1, type: "virement", depuisId: "cperso", versId: "ccommun", montant: 30000, jour: 1, frequence: 3, debut: moisCourant(), traites: [] }
-  ];
-  egal(depensesMensuelles().montant, 20000 + 60000 + 10000);
+  etat.budgets = [{ portee: "perso", categorie: "loisirs", montant: 20000, modifieLe: 1 }, { portee: "commun", categorie: "courses", montant: 60000, modifieLe: 1 }];
+  egal([depensesMensuelles(50).montant, depensesMensuelles(50).historique], [50000, false]);
 });
 
 // ===== Récurrents et provisions =====
@@ -203,6 +206,20 @@ test("Prochaine échéance d'un trimestriel", () => {
   egal(prochaineEcheance(rec({}), "2026-04"), "2026-04");
   egal(prochaineEcheance(rec({ traites: ["2026-04"] }), "2026-04"), "2026-07", "mois déjà validé");
   egal(prochaineEcheance(rec({ debut: "2026-09" }), "2026-02"), "2026-09", "pas encore commencé");
+});
+test("Récurrent validé sur les deux téléphones avant la synchro : une seule écriture", () => {
+  repartir();
+  const mois = moisDecale(-1);
+  const r = rec({ compteId: "ccommun", frequence: 1, debut: mois, jour: 1, modifieLe: 1 });
+  etat.recurrentes = [r];
+  const ecrire = () => ({ ...op("", "ccommun", "depense", 30000, mois + "-01"), ...nouvelleEcheance(r, mois) });
+  etat.operations = [{ ...ecrire(), modifieLe: 100 }]; // validé ici
+  const recu = { ...ecrire(), modifieLe: 200 };        // validé sur l'autre téléphone
+  vrai(enregistrementValide("operations", recu), "accepté à la réception");
+  fusionnerDistant({ liste: "operations", cle: recu.id, data: recu, supprime: false, modifieLe: 200 });
+  egal([etat.operations.length, calculerSolde("ccommun")], [1, 20000]);
+  vrai(dejaTraite(r, mois), "écriture reçue avant le récurrent : plus à valider");
+  vrai(!aValider().some(x => x.mois === mois), "retiré de l'accueil");
 });
 test("Provision : montant mensuel et part déjà due", () => {
   repartir();
@@ -511,6 +528,34 @@ test("Budget : seuls les récurrents du mois pas encore validés restent à veni
   etat.recurrentes = [recu("r1", {}), recu("r2", { montant: 500, traites: ["2026-12"] }), recu("r3", { categorie: "loisirs" }),
     recu("r4", { debut: "2027-01" })];
   egal(recurrentsAVenir(b, "2026-12-20"), 1000);
+});
+
+section("Évolution et projection");
+test("Total au fil du temps : comptes et placements, versement qui n'est pas un gain", () => {
+  repartir();
+  const c1 = { id: "ca", nom: "A", type: "courant", soldeDepart: 100000, creeLe: 1 };
+  const c2 = { id: "cb", nom: "B", type: "pea", soldeDepart: 50000, verseDepart: 50000, creeLe: 2 };
+  etat.comptes = [c1, c2];
+  etat.operations = [op("o1", "ca", "depense", 10000, "2026-12-05")];
+  etat.virements = [vir("v1", "ca", "cb", 20000, "2026-12-06")];
+  etat.valorisations = [{ id: "p0", compteId: "cb", date: "2026-12-01", valeur: 50000, creeLe: 5 },
+    { id: "p1", compteId: "cb", date: "2026-12-11", valeur: 71000, creeLe: 2e12 }];
+  const s = serieTotale([c1, c2], "2026-12-01", "2026-12-11");
+  egal([s.length, s[0].valeur, s[4].valeur, s[10].valeur], [11, 150000, 140400, 141000]);
+  egal([s[10].verse, s[5].valeur - s[4].valeur], [70000, 100], "le virement interne ne change pas le total");
+});
+test("Périodes : seulement celles qui tiennent dans l'historique", () => {
+  egal(periodesUtiles("2026-09-01", "2026-12-20").map(p => p.id), ["1m", "3m", "tout"]);
+  egal(choisirPeriode("1a", "2026-09-01", "2026-12-20").debut, "2026-09-01");
+  egal(choisirPeriode("1m", "2026-01-01", "2026-03-31").debut, "2026-02-28");
+});
+test("Projection : versements seuls à 0 %, rendement annuel exact", () => {
+  const base = { valeur: 100000, verse: 90000, annees: 1 };
+  const fin = r => r[r.length - 1];
+  egal(fin(projeterPlacements({ ...base, versement: 1000, taux: 0 }, "2026-12-31")),
+    { date: "2027-12-31", valeur: 112000, verse: 102000 });
+  egal(fin(projeterPlacements({ ...base, versement: 0, taux: 5 }, "2026-12-31")).valeur, 105000);
+  egal(fin(projeterPlacements({ ...base, versement: 0, taux: -5 }, "2026-12-31")).valeur, 95000);
 });
 
 section("Point de la semaine et réponse après saisie");

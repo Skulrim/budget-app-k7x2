@@ -35,41 +35,50 @@ function versementsAuCommun(mois) {
   return total;
 }
 
-// Mes besoins d'un mois pour le matelas de sécurité : mes dépenses perso + ma part du commun
-// (ce que j'y verse). Les dépenses payées depuis le compte commun ne comptent pas directement :
-// elles sont partagées, et ma part est déjà dans mes versements.
-// Moyenne des 3 derniers mois complets qui ont une activité ; sans historique, estimation
-// à partir de mes budgets perso et de mes virements récurrents vers le commun.
-export function depensesMensuelles() {
+// Ce que l'autre personne verse au commun pendant un mois (ses virements arrivent d'un compte « externe »)
+function versementsDeLAutre(mois) {
+  const externe = id => etat.comptes.some(c => c.id === id && c.type === "externe");
+  let total = 0;
+  for (const v of etat.virements) {
+    if (!v.date.startsWith(mois)) continue;
+    if (externe(v.depuisId)) total += v.montant;
+    if (externe(v.versId)) total -= v.montant;
+  }
+  return total;
+}
+
+// Ma part du commun en %, d'après ce que chacun y a versé sur les 3 derniers mois complets
+// (à défaut, le mois en cours). null si l'un des deux n'apparaît pas : on ne peut pas la deviner.
+export function partDuCommunEstimee() {
+  for (const periode of [[1, 2, 3].map(n => moisDecale(-n)), [moisCourant()]]) {
+    const moi = periode.reduce((s, m) => s + versementsAuCommun(m), 0);
+    const autre = periode.reduce((s, m) => s + versementsDeLAutre(m), 0);
+    if (moi > 0 && autre > 0) return Math.round(moi / (moi + autre) * 100);
+  }
+  return null;
+}
+
+// Mes besoins d'un mois pour le matelas de sécurité : mes dépenses perso + ma part (en %) des
+// dépenses payées par le commun. Le virement vers le commun n'est pas une dépense : l'argent change
+// seulement de compte. Moyenne des 3 derniers mois complets qui ont une activité ; sans historique, les budgets.
+export function depensesMensuelles(part) {
   const mois = [];
   for (let n = 1; n <= 3; n++) {
     const m = moisDecale(-n);
-    let perso = 0;
+    const total = { perso: 0, commun: 0 };
     for (const op of etat.operations) {
-      if (op.sens === "depense" && op.date.startsWith(m) && porteeDuCompte(op.compteId) === "perso") {
-        perso += op.montant;
-      }
+      const portee = op.sens === "depense" && op.date.startsWith(m) ? porteeDuCompte(op.compteId) : null;
+      if (portee) total[portee] += op.montant;
     }
-    const versements = Math.max(0, versementsAuCommun(m));
-    if (perso + versements > 0) mois.push({ perso, versements });
+    if (total.perso + total.commun > 0) mois.push(total);
   }
-  if (mois.length > 0) {
-    const moyenne = cle => Math.round(mois.reduce((s, x) => s + x[cle], 0) / mois.length);
-    const perso = moyenne("perso"), versements = moyenne("versements");
-    return { montant: perso + versements, perso, versements,
-             source: "tes dépenses perso et tes versements au commun des mois passés" };
-  }
-  const perso = etat.budgets.filter(b => b.portee === "perso").reduce((s, b) => s + b.montant, 0);
-  let versements = 0;
-  for (const r of etat.recurrentes) {
-    if (r.type !== "virement") continue;
-    if (porteeDuCompte(r.depuisId) !== "perso" || porteeDuCompte(r.versId) !== "commun") continue;
-    const compte = etat.comptes.find(c => c.id === r.depuisId);
-    if (!compte || compte.archive) continue;
-    versements += Math.round(r.montant / (r.frequence || 1)); // ramené à un mois
-  }
-  return { montant: perso + versements, perso, versements,
-           source: "tes budgets perso et tes virements récurrents vers le commun (pas encore d'historique)" };
+  const budgets = portee => etat.budgets.filter(b => b.portee === portee).reduce((s, b) => s + b.montant, 0);
+  const mensuel = portee => mois.length > 0
+    ? Math.round(mois.reduce((s, x) => s + x[portee], 0) / mois.length)
+    : budgets(portee);
+  const perso = mensuel("perso");
+  const commun = Math.round(mensuel("commun") * part / 100);
+  return { montant: perso + commun, perso, commun, historique: mois.length > 0 };
 }
 
 export function entreesPour(portee, compteId = "") {

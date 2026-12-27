@@ -34,21 +34,27 @@ export function debutSuivi(compte, jour = aujourdhui()) {
   return dates.sort()[0] || jour;
 }
 
-// Points de la courbe : [{ date, valeur, verse, releve }], du plus ancien au plus récent.
 // Le gain n'est connu qu'aux jours où la valeur a été relevée : entre deux, il est réparti régulièrement.
+// Renvoie la fonction date -> gain estimé.
+export function gainEstimeur(compte, jour = aujourdhui()) {
+  const debut = debutSuivi(compte, jour);
+  const connus = [...new Set([debut, ...valorisationsDe(compte, jour).map(v => v.date), jour])].sort()
+    .map(date => ({ date, gain: gainAu(compte, date) }));
+  return date => {
+    const i = connus.findIndex(c => c.date >= date);
+    if (i <= 0 || connus[i].date === date) return gainAu(compte, date);
+    const a = connus[i - 1], b = connus[i];
+    return Math.round(a.gain + (b.gain - a.gain) * (enJours(date) - enJours(a.date)) / (enJours(b.date) - enJours(a.date)));
+  };
+}
+
+// Points de la courbe : [{ date, valeur, verse, releve }], du plus ancien au plus récent.
 // Un versement fait donc monter les deux lignes ensemble, sans ressembler à un gain.
 export function seriePlacement(compte, jour = aujourdhui()) {
   const debut = debutSuivi(compte, jour);
   const releves = new Set(valorisationsDe(compte, jour).map(v => v.date));
-  const connus = [...new Set([debut, ...releves, jour])].sort()
-    .map(date => ({ date, gain: gainAu(compte, date) }));
-  const gainEstime = date => {
-    const i = connus.findIndex(c => c.date >= date);
-    if (connus[i].date === date) return connus[i].gain;
-    const a = connus[i - 1], b = connus[i];
-    return Math.round(a.gain + (b.gain - a.gain) * (enJours(date) - enJours(a.date)) / (enJours(b.date) - enJours(a.date)));
-  };
-  const dates = new Set(connus.map(c => c.date));
+  const gainEstime = gainEstimeur(compte, jour);
+  const dates = new Set([debut, ...releves, jour]);
   for (const { date } of virementsDe(compte, jour)) {
     dates.add(date);
     if (date > debut) dates.add(veille(date)); // la marche du versement est verticale

@@ -54,7 +54,7 @@
       </div>
 
       <div id="onglet-evolution" class="onglet-accueil" hidden>
-        <h2>Évolution de l'épargne</h2>
+        <h2>Évolution de ton argent</h2>
         <section id="graphique-epargne" class="patrimoine"></section>
         <h2>Dépenses sur 6 mois</h2>
         <section id="graphique-mois" class="patrimoine"></section>
@@ -119,6 +119,7 @@
             <option value="5">Objectif : 5 mois de dépenses</option>
             <option value="6">Objectif : 6 mois de dépenses</option>
           </select>
+          <select id="choix-part-commun" aria-label="Ma part du compte commun"></select>
         </div>
         <section id="carte-matelas" class="patrimoine"></section>
         <h2>Provisions pour dépenses rares</h2>
@@ -146,9 +147,11 @@
       <div class="pastilles">
         <button type="button" data-onglet="placements-valeurs" class="actif">Valeurs</button>
         <button type="button" data-onglet="placements-evolution">Évolution</button>
+        <button type="button" data-onglet="placements-projection">Projection</button>
       </div>
 
       <div id="onglet-placements-valeurs" class="onglet-accueil">
+        <section id="courbe-placements"></section>
         <h2>PEA et assurance vie</h2>
         <section id="liste-placements"></section>
         <div id="bilan-placements"></div>
@@ -161,6 +164,20 @@
         <section id="courbes-placements"></section>
         <h2>Historique des valorisations</h2>
         <section id="liste-valorisations"></section>
+      </div>
+
+      <div id="onglet-placements-projection" class="onglet-accueil" hidden>
+        <h2>Et si tu continues ?</h2>
+        <section id="projection-resultat"></section>
+        <div id="projection-reglages">
+          <label><span>Chaque mois</span><output id="projection-versement-texte"></output>
+            <input type="range" id="projection-versement" data-choix="versement" min="0" max="1000" step="10"></label>
+          <label><span>Pendant</span><output id="projection-annees-texte"></output>
+            <input type="range" id="projection-annees" data-choix="annees" min="1" max="30" step="1"></label>
+          <label><span>Rendement par an</span><output id="projection-taux-texte"></output>
+            <input type="range" id="projection-taux" data-choix="taux" min="-5" max="10" step="0.5"></label>
+        </div>
+        <p class="mu">C'est une simulation, pas une promesse : le rendement varie et peut être négatif. Impôts et inflation ne sont pas comptés.</p>
       </div>
     </section>
 
