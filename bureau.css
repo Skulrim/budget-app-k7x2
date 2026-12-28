@@ -98,8 +98,18 @@ div.bloc:empty { display: none; }
 .registre .op { grid-column: 2; padding: 10px 0; }
 .registre .jour + .op { border-top: 1px solid var(--bord); }
 .registre .jour:first-child, .registre .jour:first-child + .op { border-top: none; }
-.registre .op > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: center; }
-.registre .op small { font-size: 14px; }
+/* Colonnes de même largeur sur toutes les lignes, quels que soient le montant et le nom de la banque */
+.registre { container-type: inline-size; }
+.registre .op > span { flex: none; width: 116px; }
+.registre .op > span:last-child { margin-right: 34px; } /* ligne sans croix : même place pour le montant */
+.registre .op > div { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: center; }
+.registre .op small { font-size: 14px; display: grid; gap: 3px 16px; align-items: center; }
+.registre .op-point { display: none; }
+@container (min-width: 760px) {
+  .registre .op > div { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); }
+  /* Pas dans une liste où des lignes n'ont pas de compte (Commun) : tous les commentaires commencent alors au même endroit */
+  .registre:not(:has(small > .op-note:first-child)) .op small:has(.op-compte) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+}
 .registre .op small .banque { margin: 0; }
 
 /* Épargne */

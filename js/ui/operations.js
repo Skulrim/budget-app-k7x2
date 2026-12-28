@@ -26,6 +26,13 @@ function banque(compte) {
   return `<span class="${compte ? classeBanque(compte.id) : ""}">${nomCompte(compte)}</span>`;
 }
 
+// Compte et commentaire, séparés par un point sur téléphone ; chacun sa colonne sur ordinateur (bureau.css)
+function details(compte, note) {
+  if (!compte && !note) return "";
+  return `<small>${compte ? `<span class="op-compte">${compte}</span>` : ""}${compte && note ? `<span class="op-point"> · </span>` : ""}${note
+    ? `<span class="op-note">${echapper(note)}</span>` : ""}</small>`;
+}
+
 // compteVu : la liste ne montre que ce compte, inutile de répéter son nom.
 // melange : la liste mêle perso et commun, le nom du compte est toujours utile
 export function ligneOperation(op, compteVu = "", melange = false) {
@@ -35,11 +42,11 @@ export function ligneOperation(op, compteVu = "", melange = false) {
   const plusieurs = etat.comptes.filter(c => porteeDuCompte(c.id) === portee
     && c.type !== "externe" && !estPlacement(c)
     && (c.type === "courant" || c.id === op.compteId)).length > 1;
-  const details = [!compteVu && (melange || plusieurs || !compte) ? banque(compte) : "", op.note ? echapper(op.note) : ""].filter(Boolean).join(" · ");
+  const nomUtile = !compteVu && (melange || plusieurs || !compte);
   return `
     <div class="op cliquable" data-edit="${op.id}">
       <i class="pastille">${iconeCategorie(op.categorie)}</i>
-      <div>${nomCategorie(op.categorie)}${details ? `<small>${details}</small>` : ""}</div>
+      <div>${nomCategorie(op.categorie)}${details(nomUtile ? banque(compte) : "", op.note)}</div>
       <span class="${op.sens}">${op.sens === "revenu" ? "+" : "−"} ${centimesVersEuros(op.montant)}</span>
       ${croix(op.id, "op")}
     </div>`;
@@ -53,7 +60,7 @@ export function ligneVirement(v, compteVu = "") {
   return `
     <div class="op${miroir ? "" : " cliquable"}"${miroir ? "" : ` data-edit-virement="${v.id}"`}>
       <i class="pastille">${icone("echange")}</i>
-      <div>${miroir ? "Versement" : "Virement"}<small>${banque(depuis)} → ${banque(vers)}${v.note ? " · " + echapper(v.note) : ""}</small></div>
+      <div>${miroir ? "Versement" : "Virement"}${details(`${banque(depuis)} → ${banque(vers)}`, v.note)}</div>
       <span class="${compteVu && v.versId === compteVu ? "revenu" : ""}">${!compteVu ? "" : v.versId === compteVu ? "+ " : "− "}${centimesVersEuros(v.montant)}</span>
       ${miroir ? "" : croix(v.id, "virement")}
     </div>`;
