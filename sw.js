@@ -1,4 +1,4 @@
-const VERSION = "budget-v39";
+const VERSION = "budget-v40";
 const FICHIERS = [
   "./", "./index.html", "./style.css", "./bureau.css", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
@@ -56,7 +56,7 @@ const FICHIERS = [
   "./js/ui/placements.js",
   "./js/ui/pointSemaine.js",
   "./js/ui/prevision.js",
-  "./js/ui/prochainsMois.js",
+  "./js/ui/moisAVenir.js",
   "./js/ui/rappels.js",
   "./js/ui/recurrences.js",
   "./js/ui/reponse.js",

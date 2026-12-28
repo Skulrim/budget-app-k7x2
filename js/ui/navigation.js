@@ -22,11 +22,11 @@ export function animerJauges() {
   }
 }
 
-const VUES = ["accueil", "perso", "commun", "epargne", "analyse", "reglages", "mouvements", "verification", "prochains"];
-const SECONDAIRES = ["reglages", "mouvements", "verification", "prochains"]; // « Retour » ramène à la vue d'avant
+const VUES = ["accueil", "perso", "commun", "epargne", "analyse", "reglages", "mouvements", "verification"];
+const SECONDAIRES = ["reglages", "mouvements", "verification"]; // « Retour » ramène à la vue d'avant
 
 const TITRES = { perso: "Perso", commun: "Commun", epargne: "Épargne", analyse: "Analyse",
-  reglages: "Réglages", mouvements: "Mouvements", verification: "Vérification", prochains: "Prochains mois" };
+  reglages: "Réglages", mouvements: "Mouvements", verification: "Vérification" };
 
 // En haut de la page : le nom de l'écran, ou le mois affiché sur l'accueil (fourni par bilan.js)
 let titreAccueil = "";

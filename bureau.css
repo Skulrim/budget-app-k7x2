@@ -71,7 +71,9 @@ div.bloc:empty { display: none; }
 .a-faire > section { flex: 1 1 340px; padding: 14px 20px; border-radius: calc(var(--rayon) + 4px); background: var(--carte); display: flex; flex-direction: column; justify-content: center; }
 .a-faire .point-semaine, .a-faire .rappel { margin: 0; padding: 0; }
 .passe > .bascule { margin: 4px 0 0; }
-#choix-mois { margin: 0; }
+#choix-mois { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+#choix-mois button:not(.actif):not(:disabled):hover { background: color-mix(in srgb, var(--texte) 5%, transparent); }
+.douze-mois { grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .periodes button { cursor: pointer; }
 .a-faire .rappel + .rappel { margin-top: 12px; }
 .a-faire #carte-a-valider:not(:empty) { flex-basis: 100%; margin: 0; padding: 18px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px 32px; }
@@ -81,6 +83,15 @@ div.bloc:empty { display: none; }
 #vue-accueil .prev-montant { font-size: 30px; }
 #liste-budgets-accueil .budget { padding: 9px 0 4px; border: none; }
 #liste-budgets-accueil .jauge { margin: 7px 0 0; }
+
+/* Un mois à venir : les deux comptes et la simulation côte à côte */
+.vue .bloc.avenir { grid-column: span 4; }
+.vue .bloc.avenir.seul { grid-column: span 8; }
+#avenir-simulation { align-self: start; position: sticky; top: 24px; }
+@media (max-width: 1180px) {
+  .vue .bloc.avenir { grid-column: span 6; }
+  .vue .bloc.avenir.seul, .vue #avenir-simulation { grid-column: 1 / -1; position: static; }
+}
 
 /* Perso et Commun : les comptes côte à côte */
 .comptes { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 20px; }
@@ -159,7 +170,7 @@ div.bloc:empty { display: none; }
 
 /* Souris */
 .cliquable:hover, label.op:hover, .barre button:not(.actif):hover, #bouton-reglages:not(.actif):hover,
-button.legende-ligne:hover, .repliable > summary:hover, .mois-prevu > summary:hover,
+button.legende-ligne:hover, .repliable > summary:hover,
 .saisie .puce:not(.actif):not(:disabled):hover { background: color-mix(in srgb, var(--texte) 5%, transparent); }
 .lien-action:not(.principal):hover, .saisie button.lien-action:hover { border-color: var(--accent); }
 .pastilles button:hover, .bascule button:hover, .lien:hover { color: var(--texte); }

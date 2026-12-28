@@ -1,23 +1,27 @@
-// Accueil d'un mois passé : le même écran que le mois en cours, avec les chiffres de ce mois-là.
-// On y vient en touchant le nom du mois, en haut de l'Accueil.
+// Accueil d'un autre mois, choisi dans le calendrier qui s'ouvre en touchant le nom du mois :
+//  - mois passé : le même écran que le mois en cours, avec les chiffres de ce mois-là ;
+//  - mois à venir : ce qu'il devrait rester, et le détail de la prévision.
 
-import { calculerBilan } from "../noyau/bilan.js";
+import { calculerBilan, MOIS_A_VENIR, moisDeLAnnee } from "../noyau/bilan.js";
 import { etiquetteCategorie } from "../noyau/categories.js";
 import { porteeDuCompte } from "../noyau/comptes.js";
-import { aujourdhui, dateEcheance, moisCourant, moisDecale, moisPrecedent } from "../noyau/dates.js";
+import { ajouterMois, aujourdhui, dateEcheance, moisCourant, moisDecale, moisPrecedent } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { fluxDuMois } from "../noyau/flux.js";
 import { depenseDuMois, moisAvecMouvements } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, htmlMontant, ligneMontant } from "../noyau/outils.js";
 import { totauxAu } from "../noyau/patrimoine.js";
 import { resteFinDeMois } from "../noyau/prevision.js";
+import { bureau } from "./clavier.js";
 import { htmlPatrimoine } from "./comptes.js";
 import { htmlRepartition } from "./graphiques.js";
 import { cliquerBudget } from "./mouvements.js";
 import { afficherTitre, animerJauges, definirTitreAccueil, surChangementDeVue } from "./navigation.js";
+import { aUnCompte, dessinerAvenir, initMoisAVenir, moisNegatifs } from "./moisAVenir.js";
 
 let moisVu = null;       // null = le mois en cours
-let choixOuvert = false; // liste des mois dépliée sous le titre
+let choixOuvert = false; // calendrier déplié sous le titre
+let anneeVue = "";       // année affichée par le calendrier
 let portee = "perso";    // dépenses et budgets affichés
 
 const $ = id => document.getElementById(id);
@@ -31,24 +35,45 @@ function nomDuMois(mois) {
 }
 const majuscule = texte => texte.charAt(0).toUpperCase() + texte.slice(1);
 
-// Du plus récent au plus ancien, mois en cours compris
+// Mois qui ont des mouvements, du plus récent au plus ancien, mois en cours compris
 function moisDisponibles() {
   return [...new Set([...moisAvecMouvements("perso"), ...moisAvecMouvements("commun")])]
     .filter(m => m <= moisCourant()).sort().reverse();
 }
 
-function dessinerTitre(mois) {
-  const nom = majuscule(nomDuMois(moisVu || moisCourant()));
-  definirTitreAccueil(mois.length < 2 ? nom : `
+// Un mois à venir n'a de prévision que s'il y a un compte courant
+function moisOuvrable(mois, connus) {
+  const { type } = moisDeLAnnee(mois.slice(0, 4), connus, moisCourant()).find(m => m.mois === mois);
+  return type === "avenir" ? aUnCompte("perso") || aUnCompte("commun") : type !== null;
+}
+
+function dessinerTitre(connus) {
+  const courant = moisCourant();
+  const vu = moisVu || courant;
+  const nom = majuscule(nomDuMois(vu));
+  definirTitreAccueil(connus.length < 2 && !moisOuvrable(ajouterMois(courant, 1), connus) ? nom : `
     <button id="choisir-mois" type="button" aria-expanded="${choixOuvert}" aria-label="${nom}, changer de mois">${nom}<i aria-hidden="true"></i></button>`);
   if (!$("vue-accueil").hidden) afficherTitre("accueil");
 
+  $("retour-mois").hidden = !moisVu;
+  $("retour-mois").textContent = "Revenir à " + nomDuMois(courant);
+
   const zone = $("choix-mois");
   zone.hidden = !choixOuvert;
-  zone.innerHTML = mois.map(m => {
-    const actif = m === (moisVu || moisCourant());
-    return `<button type="button" data-mois-accueil="${m}" class="${actif ? "actif" : ""}" aria-pressed="${actif}">${majuscule(nomDuMois(m))}</button>`;
-  }).join("");
+  if (!choixOuvert) return;
+  const premiere = connus[connus.length - 1].slice(0, 4);
+  const derniere = ajouterMois(courant, MOIS_A_VENIR).slice(0, 4);
+  const negatifs = moisNegatifs();
+  const fleche = (sens, texte, bloque) => `<button type="button" class="${sens < 0 ? "avant" : "apres"}" data-annee="${sens}"
+    aria-label="${texte}"${bloque ? " disabled" : ""}><i aria-hidden="true"></i></button>`;
+  zone.innerHTML = `
+    <div class="annee">${fleche(-1, "Année précédente", anneeVue <= premiere)}<strong aria-live="polite">${anneeVue}</strong>${fleche(1, "Année suivante", anneeVue >= derniere)}</div>
+    <div class="douze-mois">${moisDeLAnnee(anneeVue, connus, courant).map(({ mois: m, type }) => {
+      const actif = m === vu;
+      const court = new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "short" });
+      return `<button type="button" data-mois-accueil="${m}" class="${[type, actif ? "actif" : "", negatifs.has(m) ? "negatif" : ""].filter(Boolean).join(" ")}"
+        aria-label="${nomDuMois(m)}${type === "avenir" ? ", prévision" : ""}${negatifs.has(m) ? ", dans le rouge" : ""}" aria-pressed="${actif}"${moisOuvrable(m, connus) ? "" : " disabled"}>${majuscule(court)}</button>`;
+    }).join("")}</div>`;
 }
 
 function carteReste(p, mois) {
@@ -140,42 +165,55 @@ function dessinerInvitation(mois) {
 
 export function afficherAccueilDuMois() {
   const mois = moisDisponibles();
-  if (moisVu && (!mois.includes(moisVu) || moisVu === moisCourant())) moisVu = null;
+  if (moisVu && (moisVu === moisCourant() || !moisOuvrable(moisVu, mois))) moisVu = null;
   dessinerTitre(mois);
   dessinerInvitation(mois);
+  const genre = !moisVu ? "" : moisVu < moisCourant() ? "passe" : "avenir";
   for (const bloc of $("vue-accueil").children) {
-    if (bloc.id !== "choix-mois") bloc.hidden = bloc.classList.contains("passe") !== Boolean(moisVu);
+    if (bloc.id === "choix-mois" || bloc.id === "retour-mois") continue;
+    bloc.hidden = genre ? !bloc.classList.contains(genre) : bloc.matches(".passe, .avenir");
   }
-  if (moisVu) dessinerMois(moisVu);
+  if (genre === "passe") dessinerMois(moisVu);
+  if (genre === "avenir") dessinerAvenir(moisVu);
 }
 
 function choisirMois(mois) {
   moisVu = mois === moisCourant() ? null : mois;
-  choixOuvert = Boolean(moisVu); // sur un mois passé, la liste reste là pour passer d'un mois à l'autre
+  // Sur ordinateur le calendrier tient sur une ligne : il reste là pour passer d'un mois à l'autre
+  choixOuvert = Boolean(moisVu) && bureau.matches;
+  anneeVue = (moisVu || moisCourant()).slice(0, 4);
   if (moisVu === moisDecale(-1) && !etat.bilansVus.includes(moisVu)) {
     etat.bilansVus.push(moisVu);
     sauvegarder();
   }
   afficherAccueilDuMois();
   animerJauges();
-  $("choix-mois").querySelector(".actif")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  window.scrollTo(0, 0);
+  // Le bouton touché a été redessiné : la navigation au clavier reprend au même endroit
+  ($("choix-mois").querySelector(".actif:not([disabled])") || $("choisir-mois"))?.focus({ preventScroll: true });
 }
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initBilan() {
+  initMoisAVenir(afficherAccueilDuMois);
   $("titre-page").addEventListener("click", (e) => {
     if (!e.target.closest("#choisir-mois")) return;
-    if (moisVu) {
-      choisirMois(moisCourant()); // retoucher le titre d'un mois passé ramène au mois en cours
-    } else {
-      choixOuvert = !choixOuvert;
-      afficherAccueilDuMois();
-    }
+    choixOuvert = !choixOuvert;
+    anneeVue = (moisVu || moisCourant()).slice(0, 4);
+    afficherAccueilDuMois();
     $("choisir-mois")?.focus({ preventScroll: true });
   });
   $("vue-accueil").addEventListener("click", (e) => {
     const m = e.target.closest("[data-mois-accueil]");
     if (m) choisirMois(m.dataset.moisAccueil);
+    if (e.target.closest("#retour-mois")) choisirMois(moisCourant());
+    const a = e.target.closest("[data-annee]");
+    if (a) {
+      anneeVue = String(Number(anneeVue) + Number(a.dataset.annee));
+      dessinerTitre(moisDisponibles());
+      const fleches = [...$("choix-mois").querySelectorAll("[data-annee]")];
+      (fleches.find(f => f.dataset.annee === a.dataset.annee && !f.disabled) || fleches.find(f => !f.disabled))?.focus({ preventScroll: true });
+    }
     const p = e.target.closest("[data-portee-passe]");
     if (p) {
       portee = p.dataset.porteePasse;

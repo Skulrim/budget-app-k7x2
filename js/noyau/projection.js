@@ -1,4 +1,4 @@
-// Prévision mois par mois : ce qu'il restera à la fin de chacun des prochains mois (aucun affichage).
+// Prévision mois par mois : ce qu'il restera à la fin de chaque mois à venir (aucun affichage).
 
 import { porteeDuCompte } from "./comptes.js";
 import { ajouterMois, aujourdhui, ecartMois } from "./dates.js";

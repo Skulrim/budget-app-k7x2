@@ -1,11 +1,26 @@
 // Calcul du bilan d'un mois (aucun affichage).
 
-import { moisPrecedent } from "./dates.js";
+import { ajouterMois, moisPrecedent } from "./dates.js";
 import { virementsVersLeMois } from "./epargne.js";
 import { etat } from "./etat.js";
 import { depenseDuMois, operationsDuMois } from "./operations.js";
 import { somme } from "./outils.js";
 import { datesDesPoints } from "./pointSemaine.js";
+
+export const MOIS_A_VENIR = 12; // jusqu'où va la prévision mois par mois
+
+// Les douze mois d'une année. type : "passe" (connus = mois qui ont des mouvements), "courant",
+// "avenir" (prévision possible), ou null si le mois n'a rien à montrer.
+export function moisDeLAnnee(annee, connus, courant) {
+  const dernier = ajouterMois(courant, MOIS_A_VENIR);
+  return Array.from({ length: 12 }, (_, i) => {
+    const mois = annee + "-" + String(i + 1).padStart(2, "0");
+    const type = mois === courant ? "courant"
+      : mois < courant ? (connus.includes(mois) ? "passe" : null)
+      : mois <= dernier ? "avenir" : null;
+    return { mois, type };
+  });
+}
 
 export function calculerBilan(mois) {
   const ops = operationsDuMois(mois);

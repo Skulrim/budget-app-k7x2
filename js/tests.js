@@ -1,6 +1,7 @@
 // Tests automatiques des règles de calcul et de synchronisation (page tests.html).
 // Ils travaillent sur l'état en mémoire ; tests.html bloque toute écriture dans le stockage.
 
+import { moisDeLAnnee } from "./noyau/bilan.js";
 import { calculerSolde, porteeDuCompte, valeurPlacementAu } from "./noyau/comptes.js";
 import { ajouterMois, ecartMois, jourLisible, moisCourant, moisDecale } from "./noyau/dates.js";
 import { cleDe, etat, migrerCreeLe, sauvegarder } from "./noyau/etat.js";
@@ -102,6 +103,12 @@ test("Calcul de mois", () => {
   egal(ajouterMois("2026-11", 3), "2027-02");
   egal(ecartMois("2026-11", "2027-02"), 3);
   egal(ecartMois("2027-02", "2026-11"), -3);
+});
+test("Calendrier : mois passés avec mouvements, mois en cours, douze mois à venir", () => {
+  const types = annee => moisDeLAnnee(annee, ["2026-11", "2026-10", "2025-12"], "2026-11").map(m => m.type);
+  egal(types("2025"), [...Array(11).fill(null), "passe"]);
+  egal(types("2026"), [...Array(9).fill(null), "passe", "courant", "avenir"]);
+  egal(types("2027"), [...Array(11).fill("avenir"), null]);
 });
 
 // ===== Soldes =====

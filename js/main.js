@@ -35,7 +35,6 @@ import { initPuces } from "./ui/puces.js";
 import { afficherPointSemaine, initPointSemaine } from "./ui/pointSemaine.js";
 import { initReponse } from "./ui/reponse.js";
 import { afficherVerification, initVerification } from "./ui/verification.js";
-import { afficherProchainsMois, initProchainsMois } from "./ui/prochainsMois.js";
 import { initClavier } from "./ui/clavier.js";
 import { initChoixIcone } from "./ui/choixIcone.js";
 
@@ -77,7 +76,6 @@ function rafraichir() {
   afficherAbonnements();
   afficherHistogrammeMois();
   afficherVerification();
-  afficherProchainsMois();
   afficherBadgeAccueil();
   animerMontants();
 }
@@ -146,7 +144,6 @@ initPrevision();
 initVerification();
 initPointSemaine();
 initReponse();
-initProchainsMois();
 initAide();
 initAccueil();
 initClavier();

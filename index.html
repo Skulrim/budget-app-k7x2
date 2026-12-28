@@ -35,7 +35,8 @@
 
   <main>
     <section id="vue-accueil" class="vue">
-      <div id="choix-mois" class="periodes contenu" hidden></div>
+      <div id="choix-mois" hidden></div>
+      <button id="retour-mois" type="button" class="lien retour" hidden></button>
       <div class="bloc a-faire">
       <section id="carte-a-valider"></section>
       <section id="carte-point"></section>
@@ -51,7 +52,6 @@
         <section id="carte-prevision-commun"></section>
         <section id="carte-prevision-perso"></section>
       </div>
-      <button id="ouvrir-prochains" type="button" class="lien-action">Voir les prochains mois</button>
       </div>
       <!-- Ordinateur seulement -->
       <div class="bloc pc c5">
@@ -74,6 +74,26 @@
       </div>
       <div id="passe-depenses" class="bloc c5 passe" hidden></div>
       <div id="passe-budgets" class="bloc c7 passe" hidden></div>
+      <!-- Un mois à venir (js/ui/bilan.js) -->
+      <div id="avenir-commun" class="bloc avenir" hidden></div>
+      <div id="avenir-perso" class="bloc avenir" hidden></div>
+      <div id="avenir-simulation" class="bloc avenir" hidden>
+        <h2>Et si j'ajoutais…</h2>
+        <section id="hypotheses"></section>
+        <div class="saisie">
+          <input id="hypothese-nom" type="text" maxlength="40" placeholder="Nom (ex : week-end)" aria-label="Nom">
+          <input id="hypothese-montant" type="text" inputmode="decimal" placeholder="Montant (ex : 250)" aria-label="Montant">
+          <select id="hypothese-portee" aria-label="Compte"><option value="perso">Sur mes comptes perso</option><option value="commun">Sur le compte commun</option></select>
+          <div class="deux-colonnes">
+            <select id="hypothese-sens" aria-label="Dépense ou rentrée"><option value="depense">Dépense</option><option value="revenu">Rentrée</option></select>
+            <select id="hypothese-frequence" aria-label="Fréquence"></select>
+          </div>
+          <button id="bouton-hypothese" type="button">Simuler</button>
+          <p id="message-hypothese" role="status"></p>
+        </div>
+        <p class="mu">Rien n'est enregistré, tes comptes ne changent pas.</p>
+      </div>
+      <p class="mu avenir" hidden>Chaque mois repart de zéro. Les dépenses imprévues ne sont pas comptées.</p>
     </section>
 
     <section id="vue-perso" class="vue" hidden>
@@ -288,35 +308,6 @@
   <button id="verif-anciens" type="button" class="lien-action" hidden></button>
   <section id="verif-liste"></section>
   <button id="verif-voir-tout" type="button" class="lien-action" hidden></button>
-  </div>
-</section>
-<section id="vue-prochains" class="vue" hidden>
-  <button id="fermer-prochains" type="button" class="lien retour">Retour</button>
-  <div class="bascule">
-    <button type="button" data-portee-prochains="perso">Perso</button>
-    <button type="button" data-portee-prochains="commun">Commun</button>
-  </div>
-  <div class="bloc c7">
-  <h2>Ce qu'il restera en fin de mois</h2>
-  <p class="mu">Chaque mois repart de zéro. Les dépenses imprévues ne sont pas comptées.</p>
-  <section id="prochains-liste"></section>
-  <button id="prochains-plus" type="button" class="lien-action">Voir 12 mois</button>
-  </div>
-  <div class="bloc c5 fixe">
-  <h2>Et si j'ajoutais…</h2>
-  <section id="hypotheses"></section>
-  <div class="saisie">
-    <input id="hypothese-nom" type="text" maxlength="40" placeholder="Nom (ex : abonnement salle de sport)">
-    <input id="hypothese-montant" type="text" inputmode="decimal" placeholder="Montant (ex : 29,90)">
-    <div class="deux-colonnes">
-      <select id="hypothese-sens" aria-label="Dépense ou rentrée"><option value="depense">Dépense</option><option value="revenu">Rentrée</option></select>
-      <select id="hypothese-frequence" aria-label="Fréquence"></select>
-    </div>
-    <select id="hypothese-debut" aria-label="À partir de quand"></select>
-    <button id="bouton-hypothese" type="button">Ajouter à la simulation</button>
-    <p id="message-hypothese"></p>
-  </div>
-  <p class="mu">Une simulation n'est pas enregistrée et ne change pas tes comptes.</p>
   </div>
 </section>
 <section id="vue-reglages" class="vue" hidden>

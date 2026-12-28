@@ -1,7 +1,7 @@
 // Sur ordinateur : N ajoute une opération, Entrée valide, Échap ferme, 1 à 5 changent d'écran.
 // Rien de tout cela n'agit sur téléphone.
 
-const bureau = window.matchMedia("(min-width: 960px) and (min-height: 500px)"); // même règle que bureau.css
+export const bureau = window.matchMedia("(min-width: 960px) and (min-height: 500px)"); // même règle que bureau.css
 
 // Fenêtre -> bouton qui la ferme, de la plus haute à la plus basse
 const FERMETURES = [
