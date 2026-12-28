@@ -1,6 +1,6 @@
 // Évolution de l'argent au fil du temps, et projection des placements (aucun accès au DOM).
 
-import { estPlacement } from "./comptes.js";
+import { estPlacement, ordreType } from "./comptes.js";
 import { ajouterMois, aujourdhui, dateDuMoment, dateEcheance, enJours, joursAvant } from "./dates.js";
 import { soldeAu, toutesLesDates } from "./epargne.js";
 import { etat } from "./etat.js";
@@ -37,6 +37,21 @@ export function choisirPeriode(id, debut, jour = aujourdhui()) {
   const utiles = periodesUtiles(debut, jour);
   const periode = utiles.find(p => p.id === id) || utiles[utiles.length - 1];
   return { ...periode, debut: debutDe(periode, debut, jour) };
+}
+
+// Tout l'argent à une date, et par type de compte : { total, parts: [{ type, montant }] }.
+// Un compte archivé depuis compte aussi : il contenait peut-être de l'argent ce jour-là.
+export function totauxAu(date) {
+  const parType = new Map();
+  for (const c of etat.comptes) {
+    if (c.type === "externe") continue;
+    const solde = soldeAu(c, date);
+    if (c.archive && solde === 0) continue;
+    parType.set(c.type, (parType.get(c.type) || 0) + solde);
+  }
+  const parts = [...parType].map(([type, montant]) => ({ type, montant }))
+    .sort((a, b) => ordreType(a.type) - ordreType(b.type));
+  return { total: parts.reduce((s, p) => s + p.montant, 0), parts };
 }
 
 // Au plus `nb` jours régulièrement espacés, premier et dernier compris

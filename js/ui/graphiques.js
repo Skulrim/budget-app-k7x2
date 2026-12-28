@@ -1,7 +1,7 @@
 // Graphiques : répartition des dépenses, courbe d'épargne, histogramme sur 6 mois.
 
 import { nomCategorie } from "../noyau/categories.js";
-import { aujourdhui, dateLisible, moisCourant, moisDecale, moisEntre } from "../noyau/dates.js";
+import { aujourdhui, dateLisible, moisCourant, moisDecale, moisEntre, moisPrecedent } from "../noyau/dates.js";
 import { etat } from "../noyau/etat.js";
 import { comparaisonMoisPrecedent, depensesParCategorie, variationPourcent } from "../noyau/operations.js";
 import { centimesVersEuros, echapper, eurosRonds, somme } from "../noyau/outils.js";
@@ -24,53 +24,59 @@ function jourTexte(jour) {
 }
 
 // « 10 % de moins que le mois dernier » (comparaison au même jour du mois)
-function phraseVariation(actuel, precedent, aUnHistorique) {
+function phraseVariation(actuel, precedent, aUnHistorique, passe) {
   const pct = variationPourcent(actuel, precedent);
-  if (pct === null) return aUnHistorique ? `<small class="variation">Nouveau ce mois-ci</small>` : "";
-  if (pct === 0) return `<small class="variation">Comme le mois dernier</small>`;
+  const avant = passe ? "le mois d'avant" : "le mois dernier";
+  if (pct === null) return aUnHistorique ? `<small class="variation">Nouveau ce mois-${passe ? "là" : "ci"}</small>` : "";
+  if (pct === 0) return `<small class="variation">Comme ${avant}</small>`;
   return pct > 0
-    ? `<small class="variation hausse">${pct} % de plus que le mois dernier</small>`
-    : `<small class="variation baisse">${-pct} % de moins que le mois dernier</small>`;
+    ? `<small class="variation hausse">${pct} % de plus que ${avant}</small>`
+    : `<small class="variation baisse">${-pct} % de moins que ${avant}</small>`;
 }
 
 // « Où part l'argent » : total du mois, une seule barre partagée en couleurs,
 // puis chaque catégorie avec sa couleur et sa part (les barres une à une sont réservées aux budgets)
 export function afficherRepartition() {
   for (const portee of ["perso", "commun"]) {
-    const zone = document.getElementById("graphique-" + portee);
-    const compteVu = compteAffiche(portee);
-    const lignes = depensesParCategorie(portee, undefined, undefined, compteVu);
-    const total = lignes.reduce((s, l) => s + l.montant, 0);
-    if (total === 0) {
-      zone.innerHTML = `<div class="mu">Pas encore de dépense ce mois-ci.</div>`;
-      continue;
-    }
-    const parts = lignes.slice(0, 5).map(l => ({ ...l }));
-    const reste = lignes.slice(5).reduce((s, l) => s + l.montant, 0);
-    if (reste > 0) parts.push({ categorie: null, montant: reste });
-
-    const comp = comparaisonMoisPrecedent(portee, undefined, compteVu);
-    const categoriesAutres = lignes.slice(5).map(l => l.categorie);
-
-    zone.innerHTML = `
-      <div class="moyen">${centimesVersEuros(total)}</div>
-      <div class="repartition" aria-hidden="true">${parts.map((p, i) =>
-        `<i class="pt${i + 1}" style="flex-grow:${p.montant}"></i>`).join("")}</div>`
-      + parts.map((p, i) => {
-        const autres = p.categorie === null;
-        const pct = Math.max(1, Math.round(p.montant / total * 100));
-        const avant = autres
-          ? categoriesAutres.reduce((s, c) => s + (comp.parCategorie[c] || 0), 0)
-          : (comp.parCategorie[p.categorie] || 0);
-        return `
-        <div class="part${autres ? "" : " cliquable"}"${autres ? "" : ` data-detail="${portee}:${echapper(p.categorie)}" data-compte-vu="${echapper(compteVu)}"`}>
-          <i class="point pt${i + 1}"></i>
-          <div>${autres ? "Autres" : nomCategorie(p.categorie)}${phraseVariation(p.montant, avant, comp.total > 0)}</div>
-          <span class="part-pct">${pct} %</span>
-          <strong>${centimesVersEuros(p.montant)}</strong>
-        </div>`;
-      }).join("");
+    document.getElementById("graphique-" + portee).innerHTML = htmlRepartition(portee, compteAffiche(portee));
   }
+}
+
+// mois : un mois passé, comparé en entier au mois d'avant ; sans lui, le mois en cours, comparé au même jour
+export function htmlRepartition(portee, compteVu, mois) {
+  const lignes = depensesParCategorie(portee, mois, undefined, compteVu);
+  const total = lignes.reduce((s, l) => s + l.montant, 0);
+  if (total === 0) return `<div class="mu">${mois ? "Aucune dépense ce mois-là." : "Pas encore de dépense ce mois-ci."}</div>`;
+  const parts = lignes.slice(0, 5).map(l => ({ ...l }));
+  const reste = lignes.slice(5).reduce((s, l) => s + l.montant, 0);
+  if (reste > 0) parts.push({ categorie: null, montant: reste });
+
+  const comp = mois ? moisEntier(portee, moisPrecedent(mois), compteVu) : comparaisonMoisPrecedent(portee, undefined, compteVu);
+  const categoriesAutres = lignes.slice(5).map(l => l.categorie);
+
+  return `
+    <div class="moyen">${centimesVersEuros(total)}</div>
+    <div class="repartition" aria-hidden="true">${parts.map((p, i) =>
+      `<i class="pt${i + 1}" style="flex-grow:${p.montant}"></i>`).join("")}</div>`
+    + parts.map((p, i) => {
+      const autres = p.categorie === null;
+      const pct = Math.max(1, Math.round(p.montant / total * 100));
+      const avant = autres
+        ? categoriesAutres.reduce((s, c) => s + (comp.parCategorie[c] || 0), 0)
+        : (comp.parCategorie[p.categorie] || 0);
+      return `
+      <div class="part${autres ? "" : " cliquable"}"${autres ? "" : ` data-detail="${portee}:${echapper(p.categorie)}" data-compte-vu="${echapper(compteVu)}" data-mois="${mois || ""}"`}>
+        <i class="point pt${i + 1}"></i>
+        <div>${autres ? "Autres" : nomCategorie(p.categorie)}${phraseVariation(p.montant, avant, comp.total > 0, Boolean(mois))}</div>
+        <span class="part-pct">${pct} %</span>
+        <strong>${centimesVersEuros(p.montant)}</strong>
+      </div>`;
+    }).join("");
+}
+
+function moisEntier(portee, mois, compteVu) {
+  const lignes = depensesParCategorie(portee, mois, undefined, compteVu);
+  return { total: somme(lignes), parCategorie: Object.fromEntries(lignes.map(l => [l.categorie, l.montant])) };
 }
 
 // Évolution de l'argent : tous les comptes, ou seulement l'épargne et les placements

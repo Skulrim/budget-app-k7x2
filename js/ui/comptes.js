@@ -187,13 +187,20 @@ export function afficherPatrimoine() {
   let variation = "";
   if (serie.length >= 2) {
     const delta = serie[serie.length - 1].valeur - serie[serie.length - 2].valeur;
-    variation = `<div class="petit">Épargne : ${delta >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(delta))} ce mois-ci</div>`;
+    variation = `Épargne : ${delta >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(delta))} ce mois-ci`;
   }
 
-  // Seuls les types avec un total positif entrent dans la barre ; tous sont dans la liste
   const types = [...new Set(comptesActifs().map(c => c.type))]
     .sort((a, b) => ordreType(a) - ordreType(b));
   const parts = types.map(t => ({ type: t, montant: totalPar(c => c.type === t) }));
+  document.getElementById("carte-patrimoine").innerHTML =
+    htmlPatrimoine({ titre: "Total de tous les comptes", total, parts, note: variation, cle: "patrimoine" });
+}
+
+// Le total, sa répartition en couleurs et chaque type de compte (aussi pour un mois passé : bilan.js).
+// cle : le montant s'anime quand il change
+export function htmlPatrimoine({ titre, total, parts, note, cle }) {
+  // Seuls les types avec un total positif entrent dans la barre ; tous sont dans la liste
   const positifs = parts.filter(p => p.montant > 0);
   const base = positifs.reduce((s, p) => s + p.montant, 0);
   const barre = positifs.map(p =>
@@ -204,11 +211,11 @@ export function afficherPatrimoine() {
       <strong>${centimesVersEuros(p.montant)}</strong>
     </button>`).join("");
 
-  document.getElementById("carte-patrimoine").innerHTML = `
+  return `
     <div class="total-page">
-      <div class="petit">Total de tous les comptes</div>
-      <div class="gros" data-cle="patrimoine" data-montant="${total}">${htmlMontant(total)}</div>
-      ${variation}
+      <div class="petit">${titre}</div>
+      <div class="gros"${cle ? ` data-cle="${cle}" data-montant="${total}"` : ""}>${htmlMontant(total)}</div>
+      ${note ? `<div class="petit">${note}</div>` : ""}
     </div>
     ${base > 0 ? `<div class="prev-barre">${barre}</div>` : ""}
     <div class="legende">${legende}</div>`;

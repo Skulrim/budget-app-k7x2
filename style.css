@@ -123,12 +123,20 @@ h2 { margin: 34px 0 6px; font-size: 18px; font-weight: 700; line-height: 1.25; }
 h3 { margin: 24px 0 0; font-size: 15px; font-weight: 600; }
 button { font-family: inherit; }
 button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Accueil : le mois se touche pour voir les précédents */
+#choisir-mois { display: inline-flex; align-items: center; gap: 12px; padding: 0; border: none; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+#choisir-mois i { width: 9px; height: 9px; margin-top: -6px; border-right: 2.4px solid var(--discret); border-bottom: 2.4px solid var(--discret); transform: rotate(45deg); }
+#choisir-mois[aria-expanded="true"] i { margin-top: 6px; transform: rotate(-135deg); }
+#choix-mois { margin: 8px 0 4px; overflow-x: auto; scrollbar-width: none; }
+#choix-mois::-webkit-scrollbar { display: none; }
+.passe > .bascule { margin-top: 28px; }
 .entete { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 #bouton-reglages {
   background: none; border: none; cursor: pointer; color: var(--discret);
   width: 44px; height: 44px; margin-right: -11px; padding: 11px;
 }
-.vue > h2:first-child { margin-top: 16px; }
+.vue > h2:first-child, .vue > .bloc:first-child > h2:first-child { margin-top: 16px; }
+.pc { display: none; } /* visible seulement sur grand écran : bureau.css */
 .cliquable { cursor: pointer; }
 
 /* Icônes : le clic revient toujours au bouton ou à la ligne qui les contient */
@@ -301,7 +309,6 @@ label.op { cursor: pointer; }
 .histo-col.courant .histo-barre { opacity: 1; }
 .histo-val, .histo-mois { font-size: 12px; color: var(--discret); white-space: nowrap; }
 .histo-col.courant .histo-mois { color: var(--texte); font-weight: 600; }
-#carte-bilan { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--bord); }
 #fiche-categorie:empty { display: none; }
 
 /* ===== Formulaires ===== */
@@ -611,18 +618,10 @@ html:has(.panneau:not([hidden])), body:has(.panneau:not([hidden])) { overflow: h
 .repliable.interne { margin-top: 16px; border-top: 1px solid var(--bord); border-bottom: none; }
 /* ===== Réglages : deux groupes, « Au quotidien » puis « Avancé » ===== */
 #vue-reglages { display: flex; flex-direction: column; }
+.groupe-reglages { display: flex; flex-direction: column; }
 #fermer-reglages { align-self: flex-start; }
-#titre-quotidien { order: 1; margin-top: 8px; }
-#bloc-budgets { order: 2; }
-#bloc-recurrents { order: 3; }
-#bloc-epargne { order: 4; }
-#bouton-aide { order: 4; align-self: flex-start; }
-#titre-avance { order: 5; }
-#bloc-comptes { order: 6; }
-#bloc-ajustement { order: 7; }
-#bloc-apparence { order: 8; }
-#bloc-synchro { order: 9; }
-#bloc-sauvegarde { order: 10; }
+#titre-quotidien { margin-top: 8px; }
+#bouton-aide { align-self: flex-start; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

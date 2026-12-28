@@ -3,8 +3,8 @@
 import { charger, incidentChargement } from "./noyau/etat.js";
 import { brancherRendu } from "./rendu.js";
 import { afficherAjustements, initAjustements } from "./ui/ajustements.js";
-import { afficherCarteBilan, initBilan } from "./ui/bilan.js";
-import { afficherBudgets, initBudgets } from "./ui/budgets.js";
+import { afficherAccueilDuMois, initBilan } from "./ui/bilan.js";
+import { afficherBudgets, afficherBudgetsAccueil, initBudgets } from "./ui/budgets.js";
 import { afficherCategories, initCategories } from "./ui/categories.js";
 import { afficherComptes, afficherGestionComptes, afficherPatrimoine, initComptes, majChampVerse } from "./ui/comptes.js";
 import { afficherBandeauLivrets, afficherMatelas, afficherMises, afficherObjectifs, afficherPlans, afficherProvisions, initEpargne } from "./ui/epargne.js";
@@ -36,6 +36,7 @@ import { afficherPointSemaine, initPointSemaine } from "./ui/pointSemaine.js";
 import { initReponse } from "./ui/reponse.js";
 import { afficherVerification, initVerification } from "./ui/verification.js";
 import { afficherProchainsMois, initProchainsMois } from "./ui/prochainsMois.js";
+import { initClavier } from "./ui/clavier.js";
 import { initChoixIcone } from "./ui/choixIcone.js";
 
 // Les écrans à redessiner à chaque changement, dans l'ordre d'origine
@@ -44,6 +45,7 @@ function rafraichir() {
   afficherComptes();
   afficherOperations();
   afficherBudgets();
+  afficherBudgetsAccueil();
   afficherPrevision();
   afficherValorisations();
   afficherBandeauPlacements();
@@ -60,7 +62,7 @@ function rafraichir() {
   afficherObjectifs();
   afficherMises();
   afficherPointSemaine();
-  afficherCarteBilan();
+  afficherAccueilDuMois();
   afficherCategories();
   afficherPlans();
   afficherRappels();
@@ -147,6 +149,7 @@ initReponse();
 initProchainsMois();
 initAide();
 initAccueil();
+initClavier();
 
 // Démarrage
 appliquerTheme(themeEnregistre());

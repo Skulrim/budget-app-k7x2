@@ -83,7 +83,7 @@ function ouvrirRecurrence(r, mois) {
   }
   document.getElementById("titre-edition").hidden = false;
   document.getElementById("annuler-edition").hidden = false;
-  document.querySelector(".bascule").hidden = true;
+  document.querySelector("#panneau-saisie .bascule").hidden = true;
   document.getElementById("panneau-saisie").hidden = false;
 }
 

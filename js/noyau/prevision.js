@@ -1,7 +1,8 @@
 // Prévision de la trésorerie à la fin du mois, pour le commun ou pour le perso (aucun affichage).
 
 import { comptesActifs, porteeDuCompte, totalPar } from "./comptes.js";
-import { aujourdhui, dernierJourDuMois } from "./dates.js";
+import { aujourdhui, dateEcheance, dernierJourDuMois } from "./dates.js";
+import { soldeAu } from "./epargne.js";
 import { etat } from "./etat.js";
 import { depenseDuMois } from "./operations.js";
 import { echeanceCeMois } from "./recurrences.js";
@@ -9,6 +10,41 @@ import { echeanceCeMois } from "./recurrences.js";
 function compteActif(id) {
   const c = etat.comptes.find(x => x.id === id);
   return c && !c.archive ? c : null;
+}
+
+// Argent « mois suivant » déjà passé ce mois-ci : opérations et virements qui portent la marque
+// pourMoisSuivant (posée à la validation du récurrent, et synchronisée avec eux).
+// Il est dans les soldes, mais il servira à payer le mois prochain, pas celui-ci.
+//  - un revenu (ex. salaire) : retiré du compte qui le reçoit ;
+//  - un virement : retiré du compte qui le reçoit, rendu au compte qui l'envoie
+//    (il sortait déjà du salaire réservé).
+function reserveMoisSuivant(mois, dansLePerimetre, trouver = compteActif) {
+  let reserve = 0;
+  for (const o of etat.operations) {
+    if (!o.pourMoisSuivant || o.sens !== "revenu" || !o.date.startsWith(mois)) continue;
+    const compte = trouver(o.compteId);
+    if (compte && dansLePerimetre(compte)) reserve += o.montant;
+  }
+  for (const v of etat.virements) {
+    if (!v.pourMoisSuivant || !v.date.startsWith(mois)) continue;
+    const de = trouver(v.depuisId), vers = trouver(v.versId);
+    if (!de || !vers) continue;
+    const sortie = dansLePerimetre(de), entree = dansLePerimetre(vers);
+    if (sortie === entree) continue; // ne concerne pas cette portée (ou reste à l'intérieur)
+    reserve += entree ? v.montant : -v.montant;
+  }
+  return reserve;
+}
+
+// Ce qu'il restait vraiment sur les comptes courants d'une portée à la fin d'un mois passé, sans l'argent
+// déjà reçu pour le mois d'après (même règle que la prévision). null sans compte de cette portée.
+export function resteFinDeMois(portee, mois) {
+  const dansLePerimetre = c => c.type === "courant" && porteeDuCompte(c.id) === portee && !c.horsPrevision;
+  const comptes = etat.comptes.filter(dansLePerimetre);
+  if (comptes.length === 0) return null;
+  const fin = dateEcheance(mois, 31);
+  return comptes.reduce((s, c) => s + soldeAu(c, fin), 0)
+    - reserveMoisSuivant(mois, dansLePerimetre, id => etat.comptes.find(c => c.id === id));
 }
 
 // Trésorerie prévue au dernier jour du mois pour une portée ("perso" ou "commun") :
@@ -29,26 +65,7 @@ export function calculerPrevision(portee, dateDuJour = aujourdhui()) {
   const dansLePerimetre = c => estDeLaPortee(c) && !c.horsPrevision;
   const soldeBrut = totalPar(dansLePerimetre);
 
-  // Argent « mois suivant » déjà passé ce mois-ci : opérations et virements qui portent la marque
-  // pourMoisSuivant (posée à la validation du récurrent, et synchronisée avec eux).
-  // Il est dans les soldes, mais il servira à payer le mois prochain, pas celui-ci.
-  //  - un revenu (ex. salaire) : retiré du compte qui le reçoit ;
-  //  - un virement : retiré du compte qui le reçoit, rendu au compte qui l'envoie
-  //    (il sortait déjà du salaire réservé).
-  let reserve = 0;
-  for (const o of etat.operations) {
-    if (!o.pourMoisSuivant || o.sens !== "revenu" || !o.date.startsWith(mois)) continue;
-    const compte = compteActif(o.compteId);
-    if (compte && dansLePerimetre(compte)) reserve += o.montant;
-  }
-  for (const v of etat.virements) {
-    if (!v.pourMoisSuivant || !v.date.startsWith(mois)) continue;
-    const de = compteActif(v.depuisId), vers = compteActif(v.versId);
-    if (!de || !vers) continue;
-    const sortie = dansLePerimetre(de), entree = dansLePerimetre(vers);
-    if (sortie === entree) continue; // ne concerne pas cette portée (ou reste à l'intérieur)
-    reserve += entree ? v.montant : -v.montant;
-  }
+  const reserve = reserveMoisSuivant(mois, dansLePerimetre);
   const solde = soldeBrut - reserve;
 
   let revenus = 0, depenses = 0, virements = 0;

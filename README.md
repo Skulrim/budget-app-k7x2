@@ -1,7 +1,7 @@
 # budget-app-k7x2
 
 Appli de budget personnelle et de couple : comptes perso, compte commun, livrets et placements.
-Elle fonctionne dans le navigateur et s'installe sur l'écran d'accueil du téléphone (PWA), même hors connexion.
+Elle fonctionne dans le navigateur et s'installe sur l'écran d'accueil du téléphone ou sur un ordinateur (PWA), même hors connexion.
 
 En ligne : https://skulrim.github.io/budget-app-k7x2/
 
@@ -9,7 +9,7 @@ En ligne : https://skulrim.github.io/budget-app-k7x2/
 
 - **Saisie rapide** (bouton +) : dépenses, revenus et virements, avec catégories en puces.
 - **Récurrents** : loyer, salaire, abonnements, virements… à valider chaque mois (ou trimestre, semestre, année).
-- **Prévision de fin de mois**, budgets par catégorie, bilan mensuel.
+- **Prévision de fin de mois**, budgets par catégorie, retour sur un mois passé en touchant son nom.
 - **Épargne** : livrets, placements (PEA, assurance vie) avec courbes et projection, matelas de sécurité (en mois de dépenses perso), objectifs d'achat, provisions pour les dépenses rares.
 - **Analyse** : ce qu'on garde chaque mois, trajet de l'argent, évolution, coût des abonnements.
 - **Synchronisation** entre appareils et avec l'autre personne du foyer.
@@ -22,6 +22,7 @@ Pas de compilation ni de dépendance : HTML, CSS et modules JavaScript servis te
 | Dossier | Rôle |
 |---|---|
 | `index.html`, `style.css` | La page et son apparence |
+| `bureau.css` | Ce qui change sur ordinateur (à partir de 960 px de large) ; le téléphone ne l'utilise pas |
 | `js/main.js`, `js/rendu.js` | Démarrage et rafraîchissement de l'affichage |
 | `js/noyau/` | Règles de calcul et données, **sans accès à la page** (soldes, prévisions, fusion, contrôle des données) |
 | `js/ui/` | Chaque écran ou fenêtre de l'appli |

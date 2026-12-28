@@ -28,10 +28,20 @@ const SECONDAIRES = ["reglages", "mouvements", "verification", "prochains"]; // 
 const TITRES = { perso: "Perso", commun: "Commun", epargne: "Épargne", analyse: "Analyse",
   reglages: "Réglages", mouvements: "Mouvements", verification: "Vérification", prochains: "Prochains mois" };
 
-// En haut de la page : le nom de l'écran, ou le mois en cours sur l'accueil
+// En haut de la page : le nom de l'écran, ou le mois affiché sur l'accueil (fourni par bilan.js)
+let titreAccueil = "";
+export function definirTitreAccueil(html) {
+  titreAccueil = html;
+}
 export function afficherTitre(nom) {
-  const mois = new Date().toLocaleDateString("fr-FR", { month: "long" });
-  document.getElementById("titre-page").textContent = TITRES[nom] || mois.charAt(0).toUpperCase() + mois.slice(1);
+  document.getElementById("titre-page").innerHTML = TITRES[nom] || titreAccueil;
+}
+
+// Fonctions à appeler avant de changer d'écran : (nom, detour). detour = on part vers un écran
+// secondaire ou on en revient, sans avoir quitté l'écran principal.
+const changements = [];
+export function surChangementDeVue(fonction) {
+  changements.push(fonction);
 }
 
 let vuePrecedente = "accueil";
@@ -67,7 +77,8 @@ function viderReglages() {
   for (const message of vue.querySelectorAll("[id^='message-']")) message.textContent = "";
 }
 
-export function afficherVue(nom) {
+export function afficherVue(nom, retour = false) {
+  for (const f of changements) f(nom, retour || SECONDAIRES.includes(nom));
   if (nom !== "reglages" && !document.getElementById("vue-reglages").hidden) viderReglages();
   if (!SECONDAIRES.includes(nom)) vuePrecedente = nom;
   for (const v of VUES) {
@@ -84,6 +95,7 @@ export function afficherVue(nom) {
   for (const b of document.querySelectorAll(".barre [data-vue]")) {
     b.classList.toggle("actif", b.dataset.vue === actif);
   }
+  document.getElementById("bouton-reglages").classList.toggle("actif", nom === "reglages");
   animerJauges();
   window.scrollTo(0, 0);
 }
@@ -98,17 +110,16 @@ export function ouvrirReglages(idBloc) {
 }
 
 export function retourner() {
-  afficherVue(vuePrecedente);
+  afficherVue(vuePrecedente, true);
 }
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initNavigation() {
-  afficherTitre("accueil");
   for (const b of document.querySelectorAll(".barre [data-vue]")) {
     b.addEventListener("click", () => afficherVue(b.dataset.vue));
   }
   document.getElementById("bouton-reglages").addEventListener("click", () => afficherVue("reglages"));
-  document.getElementById("fermer-reglages").addEventListener("click", () => afficherVue(vuePrecedente));
+  document.getElementById("fermer-reglages").addEventListener("click", retourner);
   document.addEventListener("click", (e) => {
     const bouton = e.target.closest("[data-reglage]");
     if (bouton) ouvrirReglages(bouton.dataset.reglage);

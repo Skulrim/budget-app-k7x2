@@ -104,7 +104,7 @@ function ouvrirEditionVirement(id) {
   document.getElementById("titre-edition").textContent = "Modifier le virement";
   document.getElementById("titre-edition").hidden = false;
   document.getElementById("annuler-edition").hidden = false;
-  document.querySelector(".bascule").hidden = true;
+  document.querySelector("#panneau-saisie .bascule").hidden = true;
   document.getElementById("panneau-saisie").hidden = false;
 }
 
@@ -130,7 +130,7 @@ export function preparerSaisie() {
   document.getElementById("annuler-edition").hidden = true;
   document.getElementById("titre-edition").hidden = true;
   document.getElementById("supprimer-edition").hidden = true;
-  document.querySelector(".bascule").hidden = false;
+  document.querySelector("#panneau-saisie .bascule").hidden = false;
   document.getElementById("repeter").value = "0";
 }
 
@@ -227,7 +227,7 @@ function ouvrirEdition(id) {
   document.getElementById("bouton-ajouter").textContent = "Enregistrer la modification";
   document.getElementById("annuler-edition").hidden = false;
   document.getElementById("titre-edition").hidden = false;
-  document.querySelector(".bascule").hidden = true;
+  document.querySelector("#panneau-saisie .bascule").hidden = true;
   document.getElementById("panneau-saisie").hidden = false;
 }
 

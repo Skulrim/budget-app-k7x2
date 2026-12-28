@@ -23,7 +23,7 @@ export function afficherFlux() {
   const mois = moisEntre(moisDecale(-5), courant).map(m => ({ mois: m, flux: fluxDuMois(m) }));
   const avecRevenu = mois.filter(m => m.flux.taux !== null);
   if (avecRevenu.length === 0) {
-    zone.innerHTML = `<div class="mu">Dès qu'un revenu sera noté sur un compte perso, tu verras ici ce que tu en gardes.</div>`;
+    zone.innerHTML = `<div class="bloc"><h2>Ce que tu gardes</h2><div class="mu">Dès qu'un revenu sera noté sur un compte perso, tu verras ici ce que tu en gardes.</div></div>`;
     return;
   }
   const vu = avecRevenu.find(m => m.mois === moisChoisi)
@@ -40,13 +40,18 @@ export function afficherFlux() {
     </button>`).join("");
 
   zone.innerHTML = `
+    <div class="bloc c5">
+    <h2>Ce que tu gardes</h2>
     <div class="moyen${flux.garde < 0 ? " texte-alerte" : ""}">${flux.garde < 0 ? "− " : ""}${centimesVersEuros(Math.abs(flux.garde))}</div>
     <div class="mu">${flux.garde < 0
       ? `Il est parti plus que les ${centimesVersEuros(flux.gagne)} gagnés en ${enMois(vu.mois, "long")}`
       : `${enCours ? "Gardés pour l'instant" : "Gardés"} sur les ${centimesVersEuros(flux.gagne)} gagnés en ${enMois(vu.mois, "long")}`}</div>
     <div class="histo flux-mois">${colonnes}</div>
+    </div>
+    <div class="bloc c7">
     <h2>Le trajet de ton argent ${deMois(vu.mois)}</h2>
-    ${dessinerTrajet(flux)}`;
+    ${dessinerTrajet(flux)}
+    </div>`;
 }
 
 const NOMS_ARRIVEE = { gagne: "Gagné", commun: "Revenu du commun", epargne: "Pris sur l'épargne", reste: "Pris sur ton compte" };

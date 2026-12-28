@@ -1,0 +1,157 @@
+/* Grand écran seulement : ce fichier n'est appliqué qu'à partir de 960 px de large (voir index.html).
+   Le téléphone n'utilise que style.css. Même règle dans js/ui/clavier.js. */
+
+:root { --menu: 212px; }
+body { max-width: none; padding: 28px 40px 64px calc(var(--menu) + 40px); }
+.entete, main { max-width: 1080px; margin-left: auto; margin-right: auto; }
+.pc { display: inline; }
+div.pc { display: block; }
+/* Barre de défilement toujours là : rien ne se décale d'un écran à l'autre, ni à l'ouverture d'une fenêtre */
+html, html:has(.panneau:not([hidden])) { overflow-y: scroll; }
+body:has(.panneau:not([hidden])) { overflow: visible; }
+
+/* ===== Menu à gauche ===== */
+.barre {
+  top: 0; right: auto; width: var(--menu); max-width: none; margin: 0; padding: 92px 12px 72px;
+  flex-direction: column; align-items: stretch; gap: 4px; border-top: none; border-right: 1px solid var(--bord);
+}
+.barre button, #bouton-reglages {
+  flex: none; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px;
+  min-height: 44px; padding: 0 14px; border-radius: var(--rayon); font-size: 15px; color: var(--texte);
+}
+.barre button.actif, #bouton-reglages.actif { background: var(--accent-clair); color: var(--accent-texte); font-weight: 600; }
+.barre b { position: static; margin-left: auto; }
+#bouton-reglages { position: fixed; left: 12px; bottom: 16px; z-index: 5; width: calc(var(--menu) - 25px); height: 44px; margin: 0; }
+#bouton-plus {
+  left: 16px; right: auto; top: 28px; bottom: auto; width: calc(var(--menu) - 33px); height: 46px; padding: 0 14px;
+  display: flex; align-items: center; gap: 10px; border-radius: var(--rayon); box-shadow: none; font-size: 15px; font-weight: 600;
+}
+#bouton-plus svg { width: 20px; height: 20px; }
+#bouton-plus kbd { margin-left: auto; padding: 1px 7px; border: 1px solid; border-radius: 5px; font: inherit; font-size: 12px; opacity: 0.65; }
+
+/* ===== Blocs posés sur une grille de 12 colonnes =====
+   Sans précision, un bloc prend toute la largeur ; c4 à c8 : 4 à 8 colonnes sur 12. */
+.vue, #vue-reglages, .onglet-accueil, #carte-flux {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; align-items: stretch;
+}
+.vue > *, .onglet-accueil > *, :where(#carte-flux) > * { grid-column: 1 / -1; margin-top: 0; }
+.vue > .retour, .vue > .lien-action { justify-self: start; }
+.vue > h2, .onglet-accueil > h2 { margin-bottom: -8px; }
+.vue .c4 { grid-column: span 4; } .vue .c5 { grid-column: span 5; } .vue .c6 { grid-column: span 6; }
+.vue .c7 { grid-column: span 7; } .vue .c8 { grid-column: span 8; }
+.entete { margin-bottom: 12px; }
+.bloc, .groupe-reglages, #detail-placements {
+  padding: 22px 24px; border: none; border-radius: calc(var(--rayon) + 4px); background: var(--carte);
+}
+div.bloc:empty { display: none; }
+.vue .bloc > h2:first-child, .groupe-reglages > h2:first-child { margin: 0 0 8px; }
+.bloc > .saisie:first-child, .bloc > .patrimoine { margin-top: 0; }
+@media (max-width: 1180px) {
+  .vue .c5, .vue .c7 { grid-column: span 6; }
+}
+
+/* Bandeau : le total à gauche, son détail à droite, sur toute la largeur */
+.bandeau { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2.4fr); gap: 0 32px; align-items: center; padding: 14px 28px 14px 14px; }
+.bandeau .total-page { margin: 0; height: 100%; min-height: 128px; display: flex; flex-direction: column; justify-content: center; padding: 18px 22px; }
+.bandeau > .patrimoine { margin: 0; align-self: stretch; }
+.bandeau > .patrimoine:empty + * { grid-column: 1 / -1; padding-left: 14px; }
+#vue-accueil .bandeau { display: block; }
+.carte-total { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2.4fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 32px; }
+.carte-total .total-page { grid-row: 1 / -1; }
+.carte-total .prev-barre { grid-area: 2 / 2; height: 12px; border-radius: 4px; margin: 0 0 14px; }
+.carte-total .legende { grid-area: 3 / 2; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 4px 12px; }
+.carte-total .legende-ligne { grid-template-columns: 10px 1fr; gap: 2px 8px; margin: 0 -8px; padding: 8px; width: auto; border-radius: 8px; font-size: 14px; }
+.carte-total .legende-ligne strong { grid-column: 2; font-size: 17px; }
+#courbe-placements { margin: 0; }
+
+/* Accueil : ce qu'il y a à faire, sur une ligne */
+.a-faire { display: flex; flex-wrap: wrap; gap: 20px; padding: 0; background: none; }
+.a-faire:not(:has(> :not(:empty))) { display: none; }
+.a-faire > :empty { display: none; }
+.a-faire > section { flex: 1 1 340px; padding: 14px 20px; border-radius: calc(var(--rayon) + 4px); background: var(--carte); display: flex; flex-direction: column; justify-content: center; }
+.a-faire .point-semaine, .a-faire .rappel { margin: 0; padding: 0; }
+.passe > .bascule { margin: 4px 0 0; }
+#choix-mois { margin: 0; }
+.periodes button { cursor: pointer; }
+.a-faire .rappel + .rappel { margin-top: 12px; }
+.a-faire #carte-a-valider:not(:empty) { flex-basis: 100%; margin: 0; padding: 18px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px 32px; }
+#carte-a-valider h2 { grid-column: 1 / -1; }
+#carte-a-valider .budget { padding: 0; border: none; }
+#vue-accueil .previsions { margin-top: 14px; }
+#vue-accueil .prev-montant { font-size: 30px; }
+#liste-budgets-accueil .budget { padding: 9px 0 4px; border: none; }
+#liste-budgets-accueil .jauge { margin: 7px 0 0; }
+
+/* Perso et Commun : les comptes côte à côte */
+.comptes { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 20px; }
+.comptes > * { grid-column: 1 / -1; }
+.comptes > h2 { grid-area: 1 / 1; }
+.comptes > .lien-action { grid-area: 1 / 2; margin: 0; }
+.comptes > section, #liste-livrets { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 40px; }
+.comptes .carte, #liste-livrets .carte { border-bottom: none; }
+.comptes .carte strong, #liste-livrets .carte strong { font-size: 19px; }
+
+/* Registre : le jour à gauche, puis une ligne par mouvement avec son compte et son montant en colonnes */
+.registre { display: grid; grid-template-columns: 170px minmax(0, 1fr); }
+.registre > :not(.jour):not(.op) { grid-column: 1 / -1; }
+.registre .jour { grid-column: 1; margin: 0; padding: 12px 0; border: none; border-top: 1px solid var(--bord); font-size: 14px; }
+.registre .op { grid-column: 2; padding: 10px 0; }
+.registre .jour + .op { border-top: 1px solid var(--bord); }
+.registre .jour:first-child, .registre .jour:first-child + .op { border-top: none; }
+.registre .op > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: center; }
+.registre .op small { font-size: 14px; }
+.registre .op small .banque { margin: 0; }
+
+/* Épargne */
+#onglet-objectifs .c6 .saisie { flex-direction: row; }
+#onglet-objectifs .c6 .saisie select { flex: 1; min-width: 0; }
+
+/* Analyse */
+.trajet { grid-template-columns: 130px minmax(0, 1fr); }
+#carte-abonnements { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+#carte-abonnements > :not(.op) { grid-column: 1 / -1; justify-self: stretch; }
+#carte-abonnements > .lien-action { justify-self: start; }
+
+/* Listes longues : la colonne des filtres reste sous les yeux */
+.fixe { align-self: start; position: sticky; top: 24px; }
+@media (max-width: 1180px) {
+  /* Fenêtre étroite : les filtres passent au-dessus de la liste */
+  #vue-mouvements > .bloc { grid-column: 1 / -1; position: static; }
+  #vue-mouvements .saisie { display: grid; grid-template-columns: 1fr 1fr; }
+  .registre { grid-template-columns: 145px minmax(0, 1fr); }
+}
+
+#titre-quotidien, #titre-avance { margin: 0 0 8px; }
+.vue .groupe-reglages { grid-column: span 6; align-self: start; }
+.groupe-reglages > .repliable:last-of-type { border-bottom: none; }
+
+/* ===== Détails ===== */
+.pastilles, .bascule { justify-content: flex-start; }
+#vue-epargne .pastilles { gap: 32px; justify-content: flex-start; }
+.pastilles { gap: 32px; }
+.courbe-ligne { stroke-width: 1.4; }
+.courbe-repere circle { r: 3px; }
+.histo-zone { height: 150px; }
+
+/* Fenêtres au centre plutôt qu'en bas */
+.panneau { align-items: center; }
+.panneau-contenu { max-width: 460px; border-radius: 16px; padding-bottom: 16px; scrollbar-width: thin; }
+/* Nouvelle opération : tout tient sans défiler, bouton « Ajouter » compris */
+#panneau-saisie .panneau-contenu { max-width: 600px; }
+#formulaire-operation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+#formulaire-operation > * { grid-column: 1 / -1; }
+#choix-compte { grid-column: 1; }
+#note-operation { grid-column: 2; }
+#puces-categorie { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.puces.comptes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#ligne-repeter { flex-direction: row; align-items: center; }
+#ligne-repeter select { flex: 1; }
+
+/* Souris */
+.cliquable:hover, label.op:hover, .barre button:not(.actif):hover, #bouton-reglages:not(.actif):hover,
+button.legende-ligne:hover, .repliable > summary:hover, .mois-prevu > summary:hover,
+.saisie .puce:not(.actif):not(:disabled):hover { background: color-mix(in srgb, var(--texte) 5%, transparent); }
+.lien-action:not(.principal):hover, .saisie button.lien-action:hover { border-color: var(--accent); }
+.pastilles button:hover, .bascule button:hover, .lien:hover { color: var(--texte); }
+.op .supprimer { opacity: 0.35; }
+.op:hover .supprimer, .supprimer:focus-visible { opacity: 1; }

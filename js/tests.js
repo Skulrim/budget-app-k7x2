@@ -10,10 +10,10 @@ import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones
 import { comparaisonMoisPrecedent, depenseDuMois, depensesMensuelles, depensesParCategorie, entreesPour, partDuCommunEstimee } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
 import { bilanAnnuel, seriePlacement, verseAu } from "./noyau/placements.js";
-import { choisirPeriode, periodesUtiles, projeterPlacements, serieTotale } from "./noyau/patrimoine.js";
+import { choisirPeriode, periodesUtiles, projeterPlacements, serieTotale, totauxAu } from "./noyau/patrimoine.js";
 import { comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pistesEcart, pointer, rapprocher, rapprocherAjouts } from "./noyau/pointage.js";
 import { enregistrerPoint, serieDePoints } from "./noyau/pointSemaine.js";
-import { calculerPrevision } from "./noyau/prevision.js";
+import { calculerPrevision, resteFinDeMois } from "./noyau/prevision.js";
 import { recurrentsAVenir } from "./noyau/previsionBudgets.js";
 import { projeter } from "./noyau/projection.js";
 import { aValider, dejaTraite, nouvelleEcheance, prochaineEcheance, provisions } from "./noyau/recurrences.js";
@@ -544,6 +544,18 @@ test("Total au fil du temps : comptes et placements, versement qui n'est pas un 
   const s = serieTotale([c1, c2], "2026-12-01", "2026-12-11");
   egal([s.length, s[0].valeur, s[4].valeur, s[10].valeur], [11, 150000, 140400, 141000]);
   egal([s[10].verse, s[5].valeur - s[4].valeur], [70000, 100], "le virement interne ne change pas le total");
+});
+test("Mois passé : total à la fin du mois, compte archivé compris, et reste sans la paie du mois d'après", () => {
+  repartir();
+  etat.comptes = [{ id: "ca", nom: "A", type: "courant", soldeDepart: 100000, creeLe: 1 },
+    { id: "cl", nom: "L", type: "livret", soldeDepart: 0, archive: true, creeLe: 2 },
+    { id: "cx", nom: "X", type: "externe", soldeDepart: 7000, creeLe: 3 }];
+  etat.virements = [vir("v1", "ca", "cl", 20000, "2026-11-06"), vir("v2", "cl", "ca", 20000, "2026-12-02")];
+  etat.operations = [op("o1", "ca", "depense", 10000, "2026-11-30"), op("o2", "ca", "depense", 5000, "2026-12-01"),
+    { ...op("o3", "ca", "revenu", 50000, "2026-11-28"), pourMoisSuivant: true }];
+  egal(totauxAu("2026-11-30"), { total: 140000, parts: [{ type: "livret", montant: 20000 }, { type: "courant", montant: 120000 }] });
+  egal(totauxAu("2026-12-31"), { total: 135000, parts: [{ type: "courant", montant: 135000 }] });
+  egal([resteFinDeMois("perso", "2026-11"), resteFinDeMois("perso", "2026-12"), resteFinDeMois("commun", "2026-11")], [70000, 135000, null]);
 });
 test("Périodes : seulement celles qui tiennent dans l'historique", () => {
   egal(periodesUtiles("2026-09-01", "2026-12-20").map(p => p.id), ["1m", "3m", "tout"]);

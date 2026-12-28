@@ -144,14 +144,16 @@ export function cliquerBudget(e) {
   const carte = e.target.closest("[data-detail]");
   if (!carte) return;
   const [portee, categorie] = carte.dataset.detail.split(":");
-  ouvrirMouvements(portee, categorie, moisCourant(), carte.dataset.compteVu);
+  ouvrirMouvements(portee, categorie, carte.dataset.mois || moisCourant(), carte.dataset.compteVu);
 }
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initMouvements() {
   document.addEventListener("click", (e) => {
     const bouton = e.target.closest("[data-mouvements]");
-    if (bouton) ouvrirMouvements(bouton.dataset.mouvements, "", moisCourant(), compteAffiche(bouton.dataset.mouvements));
+    if (!bouton) return;
+    const { mouvements: portee, mois } = bouton.dataset;
+    ouvrirMouvements(portee, "", mois || moisCourant(), mois ? "" : compteAffiche(portee));
   });
   document.getElementById("liste-mouvements").addEventListener("click", supprimerOperation);
   document.getElementById("liste-mouvements").addEventListener("click", cliquerEdition);

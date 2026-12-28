@@ -26,15 +26,16 @@ function banque(compte) {
   return `<span class="${compte ? classeBanque(compte.id) : ""}">${nomCompte(compte)}</span>`;
 }
 
-// compteVu : la liste ne montre que ce compte, inutile de répéter son nom
-export function ligneOperation(op, compteVu = "") {
+// compteVu : la liste ne montre que ce compte, inutile de répéter son nom.
+// melange : la liste mêle perso et commun, le nom du compte est toujours utile
+export function ligneOperation(op, compteVu = "", melange = false) {
   const compte = etat.comptes.find(c => c.id === op.compteId);
   // Le compte n'est précisé que s'il y a plusieurs comptes courants du même côté (perso ou commun)
   const portee = porteeDuCompte(op.compteId);
   const plusieurs = etat.comptes.filter(c => porteeDuCompte(c.id) === portee
     && c.type !== "externe" && !estPlacement(c)
     && (c.type === "courant" || c.id === op.compteId)).length > 1;
-  const details = [!compteVu && (plusieurs || !compte) ? banque(compte) : "", op.note ? echapper(op.note) : ""].filter(Boolean).join(" · ");
+  const details = [!compteVu && (melange || plusieurs || !compte) ? banque(compte) : "", op.note ? echapper(op.note) : ""].filter(Boolean).join(" · ");
   return `
     <div class="op cliquable" data-edit="${op.id}">
       <i class="pastille">${iconeCategorie(op.categorie)}</i>
@@ -59,12 +60,12 @@ export function ligneVirement(v, compteVu = "") {
 }
 
 // Mouvements (déjà triés du plus récent au plus ancien), avec un titre par jour
-export function listeParJour(entrees, compteVu = "") {
+export function listeParJour(entrees, compteVu = "", melange = false) {
   let jour = null;
   return entrees.map(e => {
     const titre = e.date === jour ? "" : `<div class="jour">${jourLisible(e.date)}</div>`;
     jour = e.date;
-    return titre + (e.type === "op" ? ligneOperation(e.donnee, compteVu) : ligneVirement(e.donnee, compteVu));
+    return titre + (e.type === "op" ? ligneOperation(e.donnee, compteVu, melange) : ligneVirement(e.donnee, compteVu));
   }).join("");
 }
 
@@ -75,6 +76,13 @@ export function afficherOperations() {
     document.getElementById("liste-operations-" + portee).innerHTML =
       entrees.length > 0 ? listeParJour(entrees, compteVu) : `<div class="mu">Aucun mouvement pour l'instant.</div>`;
   }
+  // Accueil sur ordinateur : les tout derniers, perso et commun mêlés
+  // (un virement entre les deux figure dans les deux listes : on ne le garde qu'une fois)
+  const tous = new Map([...entreesPour("perso"), ...entreesPour("commun")].map(e => [e.id, e]));
+  const recents = [...tous.values()].sort((a, b) =>
+    b.date.localeCompare(a.date) || b.donnee.creeLe - a.donnee.creeLe).slice(0, 6);
+  document.getElementById("liste-operations-accueil").innerHTML =
+    recents.length > 0 ? listeParJour(recents, "", true) : `<div class="mu">Aucun mouvement pour l'instant.</div>`;
 }
 
 export function supprimerOperation(e) {
@@ -94,8 +102,9 @@ export function supprimerOperation(e) {
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initOperations() {
-  document.getElementById("liste-operations-perso").addEventListener("click", cliquerEdition);
-  document.getElementById("liste-operations-commun").addEventListener("click", cliquerEdition);
-  document.getElementById("liste-operations-perso").addEventListener("click", supprimerOperation);
-  document.getElementById("liste-operations-commun").addEventListener("click", supprimerOperation);
+  for (const nom of ["perso", "commun", "accueil"]) {
+    const liste = document.getElementById("liste-operations-" + nom);
+    liste.addEventListener("click", cliquerEdition);
+    liste.addEventListener("click", supprimerOperation);
+  }
 }

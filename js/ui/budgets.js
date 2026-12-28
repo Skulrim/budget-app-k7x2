@@ -24,6 +24,12 @@ function etatBudget(b, depense) {
     + (aVenir > 0 ? `, dont ${centimesVersEuros(aVenir)} de récurrents à venir` : ""), classe: "variation" };
 }
 
+// Rouge seulement si on dépasse, orange si on approche
+function classeJauge(b, depense) {
+  if (depense > b.montant) return "alerte";
+  return depense < b.montant && depense / b.montant >= SEUIL_ALERTE ? "proche" : "";
+}
+
 export function afficherBudgets() {
   for (const portee of ["perso", "commun"]) {
     const zone = document.getElementById("liste-budgets-" + portee);
@@ -36,8 +42,6 @@ export function afficherBudgets() {
       const depense = depenseDuMois(b.portee, b.categorie);
       const ratio = depense / b.montant;
       const pct = Math.min(100, Math.round(ratio * 100));
-      // Rouge seulement si on dépasse, orange si on approche
-      const classeJauge = depense > b.montant ? "alerte" : depense < b.montant && ratio >= SEUIL_ALERTE ? "proche" : "";
       const ligne = etatBudget(b, depense);
       const part = compteVu ? depenseDuMois(b.portee, b.categorie, undefined, compteVu) : 0;
       zone.innerHTML += `
@@ -49,7 +53,7 @@ export function afficherBudgets() {
                 aria-label="Retirer ce budget">${icone("croix")}</button></span>
           </div>
           <div class="jauge">
-            <div class="jauge-remplie ${classeJauge}" data-pct="${pct}" style="width:${pct}%"></div>
+            <div class="jauge-remplie ${classeJauge(b, depense)}" data-pct="${pct}" style="width:${pct}%"></div>
           </div>
           <small class="${ligne.classe}">${ligne.texte}</small>
           ${part > 0 ? `<small class="variation">Dépensé sur ${banque} : ${centimesVersEuros(part)}</small>` : ""}
@@ -61,6 +65,26 @@ export function afficherBudgets() {
     zone.innerHTML += `<button type="button" class="lien-action" data-creer="budget:${portee}">Ajouter un budget</button>`;
     }
   }
+
+// Accueil sur ordinateur : les budgets les plus entamés, perso et commun mêlés
+export function afficherBudgetsAccueil() {
+  const lignes = etat.budgets
+    .map(b => ({ b, depense: depenseDuMois(b.portee, b.categorie) }))
+    .sort((x, y) => y.depense / y.b.montant - x.depense / x.b.montant)
+    .slice(0, 4);
+  document.getElementById("liste-budgets-accueil").innerHTML = lignes.map(({ b, depense }) => {
+    const pct = Math.min(100, Math.round(depense / b.montant * 100));
+    const reste = b.montant - depense;
+    return `
+      <div class="budget cliquable" data-detail="${b.portee}:${echapper(b.categorie)}">
+        <div class="budget-ligne">
+          <span class="avec-icone">${etiquetteCategorie(b.categorie)}${b.portee === "commun" ? `<span class="mu-droite">commun</span>` : ""}</span>
+          <span class="${reste < 0 ? "texte-alerte" : ""}">${reste < 0 ? "dépassé de " : "reste "}${centimesVersEuros(Math.abs(reste))}</span>
+        </div>
+        <div class="jauge"><div class="jauge-remplie ${classeJauge(b, depense)}" data-pct="${pct}" style="width:${pct}%"></div></div>
+      </div>`;
+  }).join("") || `<div class="mu">Aucun budget. Un budget fixe un plafond par mois pour une catégorie.</div>`;
+}
 
 // Crée ou met à jour un budget. Renvoie { ok, message } : sert aux Réglages et à la fenêtre « Nouveau budget ».
 export function ajouterBudget(portee, categorieId, texteMontant) {
@@ -100,4 +124,5 @@ export function initBudgets() {
   document.getElementById("liste-budgets-commun").addEventListener("click", retirerBudget);
   document.getElementById("liste-budgets-perso").addEventListener("click", cliquerBudget);
   document.getElementById("liste-budgets-commun").addEventListener("click", cliquerBudget);
+  document.getElementById("liste-budgets-accueil").addEventListener("click", cliquerBudget);
 }
