@@ -39,6 +39,30 @@ function recurrentsDuMois(portee, mois, suivants) {
   return lignes;
 }
 
+// Versement mensuel de l'autre personne vers le commun, quand elle n'en a pas fait un récurrent.
+// (Un récurrent créé chez elle arrive ici par la synchro : il compte alors comme les nôtres.)
+// Montant : la valeur du milieu de ses 3 derniers mois complets, depuis son premier versement ; un gros
+// versement isolé ou un mois oublié ne change donc pas tout. À défaut, le mois en cours. null si rien à estimer.
+function versementEstime(mois0) {
+  const externe = id => etat.comptes.find(c => c.id === id && c.type === "externe");
+  const courant = id => etat.comptes.some(c => c.id === id && c.type === "courant" && !c.archive
+    && !c.horsPrevision && porteeDuCompte(id) === "commun");
+  if (etat.recurrentes.some(r => r.type === "virement" && externe(r.depuisId) && courant(r.versId))) return null;
+  const recus = etat.virements.filter(v => externe(v.depuisId) && courant(v.versId));
+  if (recus.length === 0) return null;
+  const premier = recus.reduce((m, v) => v.date < m ? v.date : m, recus[0].date).slice(0, 7);
+  const duMois = m => recus.filter(v => v.date.startsWith(m)).reduce((s, v) => s + v.montant, 0);
+  const complets = [1, 2, 3].map(n => ajouterMois(mois0, -n)).filter(m => m >= premier);
+  const totaux = (complets.length > 0 ? complets : [mois0]).map(duMois).sort((a, b) => a - b);
+  const montant = totaux[Math.floor((totaux.length - 1) / 2)]; // entre deux valeurs, la plus prudente
+  if (montant <= 0) return null;
+  return {
+    ligne: { type: "versement", nom: externe(recus[recus.length - 1].depuisId).nom, montant },
+    // Déjà versé ce mois-ci pour le mois prochain : compté dans la réserve
+    dejaFait: recus.some(v => v.pourMoisSuivant && v.date.startsWith(mois0))
+  };
+}
+
 // Mois en cours (même calcul que l'accueil) puis les `nb` mois suivants. Chaque mois à venir
 // repart de zéro : reste = ses rentrées − ses sorties, sans reprendre le reste du mois précédent. Comme pour l'accueil, chaque budget est compté jusqu'à son plafond.
 export function projeter(portee, nb, hypotheses = [], dateDuJour = aujourdhui()) {
@@ -49,6 +73,7 @@ export function projeter(portee, nb, hypotheses = [], dateDuJour = aujourdhui())
   const total = lignes => lignes.reduce((s, l) => s + l.montant, 0);
 
   const enPlus = lignesHypotheses(mois0);
+  const versement = portee === "commun" ? versementEstime(mois0) : null;
   const resultat = [{ mois: mois0, reste: p.prevu + total(enPlus), entrees: null, sorties: null, lignes: enPlus }];
   for (let n = 1; n <= nb; n++) {
     const mois = ajouterMois(mois0, n);
@@ -56,6 +81,7 @@ export function projeter(portee, nb, hypotheses = [], dateDuJour = aujourdhui())
     // Reçu ou viré ce mois-ci pour le mois prochain : mis de côté par la prévision de l'accueil
     if (n === 1 && p.reserve !== 0) lignes.push({ type: "reserve", montant: p.reserve });
     lignes.push(...recurrentsDuMois(portee, ajouterMois(mois, -1), true));
+    if (versement && !(n === 1 && versement.dejaFait)) lignes.push(versement.ligne);
     const duMois = recurrentsDuMois(portee, mois, false);
     lignes.push(...duMois, ...lignesHypotheses(mois));
     for (const b of etat.budgets.filter(x => x.portee === portee)) {

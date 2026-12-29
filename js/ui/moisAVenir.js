@@ -49,6 +49,9 @@ function nomLigne(l) {
   } else if (l.type === "reserve") {
     dessin = icone("euro");
     texte = "Déjà reçu ou viré pour ce mois";
+  } else if (l.type === "versement") {
+    dessin = icone("echange");
+    texte = "Versement de " + echapper(l.nom) + " (d'après les derniers mois)";
   } else if (l.type === "hypothese") {
     dessin = icone("plus");
     texte = `<b>${echapper(l.nom)}</b> (simulation)`;

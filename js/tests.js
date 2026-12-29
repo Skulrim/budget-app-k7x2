@@ -530,6 +530,44 @@ test("Chaque mois repart de zéro, virement vers le commun et hypothèses", () =
   egal(projeter("commun", 2, [], "2026-12-20").map(m => m.reste), [50000, 2000, 2000]);
 });
 
+test("Versement de l'autre personne : estimé, sauf s'il est déjà prévu ou déjà fait", () => {
+  repartir();
+  etat.comptes.push({ id: "xautre", nom: "Autre", type: "externe", proprietaire: "commun", soldeDepart: 0, creeLe: 1, modifieLe: 1 });
+  const restes = () => projeter("commun", 2, [], "2026-12-20").slice(1).map(m => m.reste);
+  egal(restes(), [0, 0], "aucun versement connu");
+  etat.virements = [vir("v0", "xautre", "ccommun", 30000, "2026-12-02")];
+  egal(restes(), [30000, 30000], "seulement le mois en cours");
+  etat.virements = [vir("v1", "xautre", "ccommun", 60000, "2026-09-02"), vir("v2", "xautre", "ccommun", 62000, "2026-10-02"),
+    vir("v3", "xautre", "ccommun", 200000, "2026-11-02")];
+  egal(restes(), [62000, 62000], "valeur du milieu");
+  egal(projeter("perso", 1, [], "2026-12-20")[1].reste, 0, "rien côté perso");
+  etat.virements.push({ ...vir("v4", "xautre", "ccommun", 62000, "2026-12-19"), pourMoisSuivant: true });
+  egal(restes(), [62000, 62000], "déjà versé pour janvier : compté une fois");
+  etat.virements.pop();
+  etat.recurrentes = [recu("r1", { type: "virement", depuisId: "xautre", versId: "ccommun", montant: 65000 })];
+  egal(restes(), [65000, 65000], "son récurrent remplace l'estimation");
+  etat.recurrentes = [];
+  etat.virements = [vir("v5", "xautre", "ccommun", 60000, "2026-09-02")];
+  egal(restes(), [0, 0], "un seul versement ancien n'est pas une habitude");
+});
+test("Récurrent créé sur un téléphone : reçu et compté sur l'autre, sans le compte privé", () => {
+  // Chez l'une : son virement vers le commun, une dépense du commun, et une dépense privée
+  repartir();
+  etat.recurrentes = [recu("rvers", { type: "virement", depuisId: "cperso", versId: "ccommun", montant: 65000, note: "secret" }),
+    recu("rloyer", { compteId: "ccommun", montant: 40000 }), recu("rprive", {})];
+  sauvegarder();
+  const docs = documentsAEnvoyer(0, "commun", { uid: "abc123", prenom: "Membre" });
+  // Chez l'autre, avec son propre compte perso
+  repartir();
+  etat.comptes[0].id = "cautre";
+  for (const d of docs) fusionnerDistant(d);
+  egal(etat.recurrentes.map(r => r.id).sort(), ["rloyer", "rvers"], "le récurrent privé reste privé");
+  const recuChezMoi = etat.recurrentes.find(r => r.id === "rvers");
+  egal([recuChezMoi.depuisId, recuChezMoi.note], ["xabc123", ""]);
+  egal(projeter("commun", 2, [], "2026-12-20").slice(1).map(m => m.reste), [25000, 25000]);
+  egal(calculerPrevision("commun", "2026-12-20").prevu, 50000 + 65000 - 40000, "mois en cours aussi");
+  egal(aValider().some(x => x.r.id === "rvers"), false, "à valider seulement chez la personne qui verse");
+});
 test("Budget : seuls les récurrents du mois pas encore validés restent à venir", () => {
   repartir();
   const b = { portee: "perso", categorie: "autre", montant: 4000, modifieLe: 1 };
