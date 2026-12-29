@@ -101,7 +101,7 @@ export function afficherVue(nom, retour = false) {
 }
 
 // Ouvre les Réglages directement sur un bloc déplié (ex. « bloc-budgets »)
-export function ouvrirReglages(idBloc) {
+function ouvrirReglages(idBloc) {
   afficherVue("reglages");
   const bloc = document.getElementById(idBloc);
   if (!bloc) return;

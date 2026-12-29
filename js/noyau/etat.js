@@ -154,9 +154,6 @@ export function charger() {
 const LISTES_AVEC_ID = ["comptes", "operations", "virements", "valorisations",
   "misesDeCote", "plansEpargne", "recurrentes", "objectifs", "ajustements"];
 
-// Donne un champ creeLe aux anciens enregistrements, à partir de l'heure
-// contenue dans leur ancien identifiant. Les identifiants existants ne changent pas :
-// les liens (compteId, objectifId…) restent donc valables. Sans effet si déjà fait.
 // Portée d'une ancienne exclusion (sans champ portee) : déduite de sa clé
 function porteeExclusion(cle) {
   if (cle.startsWith("b:")) return cle.split(":")[1] === "commun" ? "commun" : "perso";
@@ -167,6 +164,9 @@ function porteeExclusion(cle) {
   return ids.some(id => communs.has(id)) ? "commun" : "perso";
 }
 
+// Donne un champ creeLe aux anciens enregistrements, à partir de l'heure
+// contenue dans leur ancien identifiant. Les identifiants existants ne changent pas :
+// les liens (compteId, objectifId…) restent donc valables. Sans effet si déjà fait.
 export function migrerCreeLe() {
   let modifie = false;
   for (const nom of LISTES_AVEC_ID) {

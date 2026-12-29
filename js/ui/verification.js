@@ -5,7 +5,7 @@ import { calculerSolde, comptesActifs, estPlacement, porteeDuCompte } from "../n
 import { aujourdhui, dateLisible, jourLisible, joursAvant, quandLisible } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
-import { centimesVersEuros, echapper, eurosVersCentimes } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, eurosVersCentimes, montantSigne } from "../noyau/outils.js";
 import { JOURS_ATTENTE, JOURS_RECHERCHE, aCocherJusquAu, comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pistesEcart, pointer, rapprocher, rapprocherAjouts } from "../noyau/pointage.js";
 import { ajouterAjustement } from "./ajustements.js";
 import { etatSynchro } from "./connexion.js";
@@ -40,7 +40,7 @@ function pluriel(n, mot) {
 }
 
 // Perso et Commun, sous le bouton de vérification : « Compte commun vérifié mardi 22 décembre »
-export function afficherControles() {
+function afficherControles() {
   for (const portee of ["perso", "commun"]) {
     $("controles-" + portee).innerHTML = comptesActifs()
       .filter(c => c.type === "courant" && porteeDuCompte(c.id) === portee && dernierControle(c.id)
@@ -77,7 +77,7 @@ function afficherComparaison() {
     return;
   }
   const detail = ligne("Dans l'appli", centimesVersEuros(appli))
-    + (c.attente > 0 ? ligne(c.attente > 1 ? `Sans les ${c.attente} lignes en attente` : "Sans la ligne en attente", signe(-c.sommeAttente)) : "")
+    + (c.attente > 0 ? ligne(c.attente > 1 ? `Sans les ${c.attente} lignes en attente` : "Sans la ligne en attente", montantSigne(-c.sommeAttente)) : "")
     + ligne("Ta banque devrait afficher", centimesVersEuros(appli - c.sommeAttente), "total")
     + ligne("Elle affiche", centimesVersEuros(banque));
   if (c.restant === 0) {
@@ -111,7 +111,7 @@ function afficherComparaison() {
     <details class="solution" name="solution">
       <summary><span>Je ne sais pas</span></summary>
       <div class="mu">Cherche ${plus ? "une dépense en double, trop élevée ou cochée trop tôt" : "un revenu en double ou coché trop tôt, ou une dépense notée trop petite"}. En dernier recours, ajuste le solde.</div>
-      <button type="button" class="lien-action" data-ecart-ajuster="${c.restant}">Ajuster de ${signe(c.restant)}</button>
+      <button type="button" class="lien-action" data-ecart-ajuster="${c.restant}">Ajuster de ${montantSigne(c.restant)}</button>
     </details>
     </div>` + ligneVu;
 }
@@ -120,7 +120,7 @@ function afficherComparaison() {
 function ligneChoix(m) {
   return `<span class="choix-ligne"><i class="pastille">${m.type === "op" ? iconeCategorie(m.donnee.categorie) : icone("echange")}</i>
     <span>${nomMouvement(m)}<small>${dateLisible(m.date)}${m.donnee.note ? " · " + echapper(m.donnee.note) : ""}${m.pointe ? " · coché" : ""}</small></span>
-    <strong>${signe(m.montant)}</strong></span>`;
+    <strong>${montantSigne(m.montant)}</strong></span>`;
 }
 
 function blocValider(verdict, remarque) {
@@ -165,7 +165,7 @@ function reglerEcart(bouton) {
     ouvrirSaisiePreremplie({ compteId: v.compteId, montant: Math.abs(montant), sens: montant > 0 ? "revenu" : "depense" });
   } else if (d.ecartAjuster !== undefined) {
     const montant = Number(d.ecartAjuster);
-    if (confirm(`Ajuster le solde de ${signe(montant)} ?\n\nL'appli corrige le solde sans ajouter de dépense ni de revenu. À faire seulement si tu ne trouves pas la cause.`)) {
+    if (confirm(`Ajuster le solde de ${montantSigne(montant)} ?\n\nL'appli corrige le solde sans ajouter de dépense ni de revenu. À faire seulement si tu ne trouves pas la cause.`)) {
       ajouterAjustement(v.compteId, montant);
     }
   }
@@ -188,10 +188,6 @@ function nomMouvement(m) {
   if (m.type === "op") return nomCategorie(m.donnee.categorie);
   const autre = etat.comptes.find(c => c.id === (m.montant < 0 ? m.donnee.versId : m.donnee.depuisId));
   return (m.montant < 0 ? "Virement vers " : "Virement de ") + echapper(autre ? autre.nom : "?");
-}
-
-function signe(montant) {
-  return (montant > 0 ? "+ " : "− ") + centimesVersEuros(Math.abs(montant));
 }
 
 // Une seule question à la fois, les lignes les plus probables d'abord
@@ -256,7 +252,7 @@ function afficherListe() {
       <label class="op cliquable${m.pointe ? " verifie" : ""}">
         <i class="pastille">${m.type === "op" ? iconeCategorie(m.donnee.categorie) : icone("echange")}</i>
         <div>${nomMouvement(m)}${m.donnee.note ? `<small>${echapper(m.donnee.note)}</small>` : ""}</div>
-        <span class="${m.montant > 0 ? "revenu" : ""}">${signe(m.montant)}</span>
+        <span class="${m.montant > 0 ? "revenu" : ""}">${montantSigne(m.montant)}</span>
         <input type="checkbox" data-pointer="${m.cle}"${m.pointe ? " checked" : ""}>
       </label>`;
   }).join("") + (visibles.length > MAX_LIGNES

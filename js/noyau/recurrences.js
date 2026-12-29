@@ -31,6 +31,11 @@ export function dejaTraite(r, mois) {
   return r.traites.includes(mois) || (r.type === "virement" ? etat.virements : etat.operations).some(x => x.id === id);
 }
 
+// Mois passés d'un récurrent jamais validés ni passés : l'argent n'a pas encore bougé dans l'appli
+export function moisEnRetard(r, mois) {
+  return moisEntre(r.debut, ajouterMois(mois, -1)).filter(m => echeanceCeMois(r, m) && !dejaTraite(r, m));
+}
+
 export function aValider() {
   const liste = [];
   for (const r of etat.recurrentes) {
@@ -55,7 +60,7 @@ export function prochaineEcheance(r, mois) {
   const ecart = ecartMois(r.debut, mois);
   if (ecart < 0) return r.debut;
   let prochaine = ajouterMois(r.debut, Math.ceil(ecart / f) * f);
-  if (prochaine === mois && r.traites.includes(mois)) prochaine = ajouterMois(prochaine, f);
+  if (prochaine === mois && dejaTraite(r, mois)) prochaine = ajouterMois(prochaine, f);
   return prochaine;
 }
 

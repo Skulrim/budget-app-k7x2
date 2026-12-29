@@ -11,7 +11,7 @@ export function refDoc(liste, cle) {
 }
 
 // Identifiant du compte « externe » qui représente une personne dans l'espace commun
-export function idPseudo(uid) {
+function idPseudo(uid) {
   return "x" + String(uid).toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 

@@ -100,10 +100,6 @@ export function entreesPour(portee, compteId = "") {
     b.date.localeCompare(a.date) || b.donnee.creeLe - a.donnee.creeLe);
 }
 
-export function operationsDuMois(mois) {
-  return etat.operations.filter(op => op.date.startsWith(mois));
-}
-
 export function moisAvecMouvements(portee) {
   const mois = new Set([moisCourant()]);
   for (const e of entreesPour(portee)) mois.add(e.date.slice(0, 7));

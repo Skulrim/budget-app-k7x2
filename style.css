@@ -243,6 +243,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 .prev-montant { font-size: 22px; white-space: nowrap; }
 .prevision.negatif .prev-montant, .prevision.negatif .centimes { color: var(--alerte-texte); }
 #contenu-prevision .supprimer { margin-left: 4px; }
+span.supprimer { display: inline-block; cursor: default; } /* place vide, sans croix */
 #contenu-prevision .lien-action { margin-left: 8px; padding: 4px 10px; min-height: 0; }
 
 /* ===== Où part l'argent ===== */

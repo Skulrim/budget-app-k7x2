@@ -1,12 +1,12 @@
 // Évolution de l'argent au fil du temps, et projection des placements (aucun accès au DOM).
 
-import { estPlacement, ordreType } from "./comptes.js";
-import { ajouterMois, aujourdhui, dateDuMoment, dateEcheance, enJours, joursAvant } from "./dates.js";
-import { soldeAu, toutesLesDates } from "./epargne.js";
+import { estPlacement, netVerse, ordreType, soldeAu } from "./comptes.js";
+import { ajouterMois, aujourdhui, dateDuMoment, dateEcheance, enJours, joursAvant, moisPrecedent } from "./dates.js";
+import { toutesLesDates } from "./epargne.js";
 import { etat } from "./etat.js";
-import { gainEstimeur, verseAu } from "./placements.js";
+import { gainEstimeur } from "./placements.js";
 
-export const PERIODES = [
+const PERIODES = [
   { id: "1m", nom: "1 mois", mois: 1 },
   { id: "3m", nom: "3 mois", mois: 3 },
   { id: "1a", nom: "1 an", mois: 12 },
@@ -54,6 +54,16 @@ export function totauxAu(date) {
   return { total: parts.reduce((s, p) => s + p.montant, 0), parts };
 }
 
+// Ce que l'épargne (livrets et placements) a pris depuis la fin du mois dernier, null si l'appli est plus récente.
+// Comptes archivés compris : ils gardent leur historique.
+export function variationEpargne(jour = aujourdhui()) {
+  const mois = jour.slice(0, 7);
+  if (premierJour(jour).slice(0, 7) >= mois) return null;
+  const fin = dateEcheance(moisPrecedent(mois), 31);
+  return etat.comptes.filter(c => c.type !== "courant" && c.type !== "externe")
+    .reduce((s, c) => s + soldeAu(c, jour) - soldeAu(c, fin), 0);
+}
+
 // Au plus `nb` jours régulièrement espacés, premier et dernier compris
 function joursReguliers(debut, fin, nb) {
   const ecart = enJours(fin) - enJours(debut);
@@ -73,7 +83,7 @@ export function serieTotale(comptes, debut, jour = aujourdhui(), nb = 60) {
         valeur += soldeAu(compte, date);
         continue;
       }
-      const v = verseAu(compte, date);
+      const v = netVerse(compte, date);
       verse += v;
       valeur += v + gain(date);
     }

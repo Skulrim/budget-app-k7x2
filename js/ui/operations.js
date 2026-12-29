@@ -35,7 +35,7 @@ function details(compte, note) {
 
 // compteVu : la liste ne montre que ce compte, inutile de répéter son nom.
 // melange : la liste mêle perso et commun, le nom du compte est toujours utile
-export function ligneOperation(op, compteVu = "", melange = false) {
+function ligneOperation(op, compteVu = "", melange = false) {
   const compte = etat.comptes.find(c => c.id === op.compteId);
   // Le compte n'est précisé que s'il y a plusieurs comptes courants du même côté (perso ou commun)
   const portee = porteeDuCompte(op.compteId);
@@ -52,7 +52,7 @@ export function ligneOperation(op, compteVu = "", melange = false) {
     </div>`;
 }
 
-export function ligneVirement(v, compteVu = "") {
+function ligneVirement(v, compteVu = "") {
   const depuis = etat.comptes.find(c => c.id === v.depuisId);
   const vers = etat.comptes.find(c => c.id === v.versId);
   // Versement venu de l'autre personne (compte « externe » de l'espace commun) : lecture seule

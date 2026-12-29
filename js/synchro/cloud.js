@@ -76,7 +76,7 @@ function appliquerDecalage(nouveau) {
   if (nouveau !== 0) console.warn("Horloge de l'appareil décalée de " + Math.round(nouveau / 1000) + " s : corrigé pour la synchro");
 }
 
-export async function mesurerHorloge() {
+async function mesurerHorloge() {
   try {
     const avant = Date.now();
     const reponse = await avecDelai(fetch("./index.html?horloge=" + avant, { method: "HEAD", cache: "no-store" }), 4000);

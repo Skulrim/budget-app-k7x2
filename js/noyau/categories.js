@@ -11,9 +11,15 @@ export function categoriesPour(compteId, sens) {
     cat.sens === sens && (cat.portee === portee || cat.portee === "tous"));
 }
 
-export function nomCategorie(id) {
+// Nom tel quel, hors de la page (export Excel)
+export function nomBrutCategorie(id) {
   const cat = etat.categories.find(c => c.id === id);
-  return echapper(cat ? cat.nom : id);
+  return cat ? cat.nom : id;
+}
+
+// Nom prêt à être placé dans la page : déjà échappé, ne pas l'échapper une seconde fois
+export function nomCategorie(id) {
+  return echapper(nomBrutCategorie(id));
 }
 
 export function creerIdCategorie(nom) {

@@ -1,4 +1,4 @@
-const VERSION = "budget-v41";
+const VERSION = "budget-v42";
 const FICHIERS = [
   "./", "./index.html", "./style.css", "./bureau.css", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
@@ -69,8 +69,17 @@ const FICHIERS = [
   "./js/ui/puces.js"
 ];
 
+// Réseau lent : au-delà de ce délai, on se sert de la copie gardée sur l'appareil
+const DELAI_PAGE = 3000;
+const DELAI_FICHIER = 6000;
+
+// Pages ouvertes depuis la copie : leurs fichiers en viennent aussi, pour ne pas mélanger deux versions
+const pagesHorsLigne = new Set();
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS)));
+  // La copie est faite ici, en une fois : ses fichiers sont toujours tous de la même version.
+  // « reload » : les fichiers viennent du site, pas d'une ancienne copie du navigateur
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: "reload" })))));
   self.skipWaiting();
 });
 
@@ -80,18 +89,25 @@ self.addEventListener("activate", (e) => {
   self.clients.claim();
 });
 
+async function repondre(e) {
+  const page = e.request.mode === "navigate";
+  if (!page && pagesHorsLigne.has(e.clientId)) {
+    const copie = await caches.match(e.request);
+    if (copie) return copie;
+  }
+  const reseau = fetch(e.request, { cache: "no-cache" });
+  const delai = new Promise(fin => setTimeout(fin, page ? DELAI_PAGE : DELAI_FICHIER));
+  const rapide = await Promise.race([reseau, delai]).catch(() => null);
+  if (rapide) return rapide;
+  const copie = await caches.match(e.request, { ignoreSearch: page });
+  if (!copie) return reseau.catch(() => Response.error()); // rien sur l'appareil : on attend le réseau
+  reseau.catch(() => {});
+  if (page) pagesHorsLigne.add(e.resultingClientId);
+  return copie;
+}
+
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   if (!e.request.url.startsWith(self.registration.scope)) return;
-  e.respondWith(
-    fetch(e.request, { cache: "no-cache" })
-      .then(rep => {
-        if (rep.ok) {
-          const copie = rep.clone();
-          caches.open(VERSION).then(c => c.put(e.request, copie));
-        }
-        return rep;
-      })
-      .catch(() => caches.match(e.request).then(rep => rep || Response.error()))
-  );
+  e.respondWith(repondre(e));
 });

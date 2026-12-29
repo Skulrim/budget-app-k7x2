@@ -69,14 +69,18 @@ export function afficherCategories() {
     zone.innerHTML = `<div class="mu">Aucune catégorie trouvée</div>`;
     return;
   }
+  // Redessiné à chaque changement (synchro comprise) : on garde ce qui est en cours de saisie
+  const champ = document.getElementById("edit-cat-nom");
+  const enCours = champ && champ.dataset.id === enEdition
+    ? { nom: champ.value, icone: lireIcone("edit-cat-icone"), actif: document.activeElement === champ } : null;
   zone.innerHTML = triees.map(c => {
     if (c.id === enEdition) {
       return `
         <div class="op">
           <div>
             <div class="saisie">
-              <input id="edit-cat-nom" type="text" maxlength="40" value="${echapper(c.nom)}" placeholder="Nom">
-              ${htmlGrille("edit-cat-icone", emojiCategorie(c.id))}
+              <input id="edit-cat-nom" data-id="${echapper(c.id)}" type="text" maxlength="40" value="${echapper(enCours ? enCours.nom : c.nom)}" placeholder="Nom">
+              ${htmlGrille("edit-cat-icone", enCours ? enCours.icone : emojiCategorie(c.id))}
             </div>
             <div class="actions-rec">
               <button type="button" class="lien-action" data-cat-ok="${echapper(c.id)}">Enregistrer</button>
@@ -94,6 +98,7 @@ export function afficherCategories() {
         <button class="supprimer" data-cat="${echapper(c.id)}" aria-label="Supprimer la catégorie">${icone("croix")}</button>
       </div>`;
   }).join("");
+  if (enCours && enCours.actif) document.getElementById("edit-cat-nom")?.focus();
 }
 
 // Le nom et l'icône changent, l'identifiant reste le même : opérations, budgets

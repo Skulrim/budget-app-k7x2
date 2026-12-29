@@ -45,7 +45,7 @@ export function afficherBudgets() {
       const ligne = etatBudget(b, depense);
       const part = compteVu ? depenseDuMois(b.portee, b.categorie, undefined, compteVu) : 0;
       zone.innerHTML += `
-                <div class="budget cliquable" data-detail="${b.portee}:${echapper(b.categorie)}">
+        <div class="budget cliquable" data-detail="${b.portee}:${echapper(b.categorie)}">
           <div class="budget-ligne">
             ${etiquetteCategorie(b.categorie)}
             <span>${centimesVersEuros(depense)} <span class="mu-droite">sur ${centimesVersEuros(b.montant)}</span>
@@ -63,8 +63,8 @@ export function afficherBudgets() {
       zone.innerHTML = `<div class="mu">Aucun budget. Un budget fixe un plafond par mois pour une catégorie.</div>`;
     }
     zone.innerHTML += `<button type="button" class="lien-action" data-creer="budget:${portee}">Ajouter un budget</button>`;
-    }
   }
+}
 
 // Accueil sur ordinateur : les budgets les plus entamés, perso et commun mêlés
 export function afficherBudgetsAccueil() {

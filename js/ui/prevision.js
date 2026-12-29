@@ -2,7 +2,7 @@
 // + fenêtre qui détaille le calcul quand on touche une carte (avec exclusion de lignes pour le mois).
 
 import { etiquetteCategorie } from "../noyau/categories.js";
-import { joursRestants, moisCourant } from "../noyau/dates.js";
+import { joursRestants, moisCourant, nomMois } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
 import { centimesVersEuros, echapper, htmlMontant } from "../noyau/outils.js";
@@ -17,13 +17,18 @@ function textePeriode() {
 
 // ===== Fenêtre « comment ça se calcule » =====
 
-// Une ligne du calcul. Avec une clé, elle a un bouton : la croix exclut ce mois, la flèche remet dans le calcul.
+// Une ligne du calcul (cle : absente, ou null pour une ligne en retard). Avec une clé, elle a un bouton : la croix exclut ce mois, la flèche remet dans le calcul.
 function ligneD(texte, montantTexte, cle, exclu) {
   const bouton = cle
     ? `<button type="button" class="supprimer" data-excl="${echapper(cle)}" aria-label="${exclu ? "Remettre dans le calcul" : "Exclure pour ce mois"}">${icone(exclu ? "annuler" : "croix")}</button>`
-    : "";
+    : cle === null ? `<span class="supprimer"></span>` : ""; // en retard : pas de croix, mais sa place reste, pour l'alignement
   return `<div class="ligne${exclu ? " exclu" : ""}"><span class="txt">${texte}</span>`
     + `<span><span class="txt">${montantTexte}</span>${bouton}</span></div>`;
+}
+
+// Récurrent d'un mois passé, resté dans « À valider »
+function enRetard(x) {
+  return x.retard ? `<small class="variation">Pas encore validé, ${nomMois(x.retard)}</small>` : "";
 }
 
 function titreSection(texte) {
@@ -52,18 +57,18 @@ function contenuPanneau(p, portee) {
   }
   if (d.revenus.length > 0) {
     h += titreSection("+ Revenus à venir");
-    for (const r of d.revenus) h += ligneD(etiquetteCategorie(r.categorie), centimesVersEuros(r.montant), r.cle, r.exclu);
+    for (const r of d.revenus) h += ligneD(etiquetteCategorie(r.categorie) + enRetard(r), centimesVersEuros(r.montant), r.cle, r.exclu);
   }
   if (d.virements.length > 0) {
     h += titreSection("± Virements récurrents");
     for (const v of d.virements) {
-      h += ligneD(echapper(v.depuis) + " → " + echapper(v.vers),
+      h += ligneD(echapper(v.depuis) + " → " + echapper(v.vers) + enRetard(v),
         (v.entree ? "+ " : "− ") + centimesVersEuros(v.montant), v.cle, v.exclu);
     }
   }
   if (d.depenses.length > 0) {
     h += titreSection("− Dépenses récurrentes");
-    for (const x of d.depenses) h += ligneD(etiquetteCategorie(x.categorie), centimesVersEuros(x.montant), x.cle, x.exclu);
+    for (const x of d.depenses) h += ligneD(etiquetteCategorie(x.categorie) + enRetard(x), centimesVersEuros(x.montant), x.cle, x.exclu);
   }
   if (d.budgets.length > 0) {
     h += titreSection("− Budgets restants");

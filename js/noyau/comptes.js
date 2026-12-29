@@ -34,36 +34,41 @@ export function valeurEstimee(compte) {
   return valeurPlacementAu(compte, aujourdhui());
 }
 
-export function netVerse(compte) {
+// Versé net sur un placement, jusqu'à une date incluse si elle est précisée
+export function netVerse(compte, date) {
   let total = compte.verseDepart || 0;
   for (const v of etat.virements) {
+    if (date && v.date > date) continue;
     if (v.versId === compte.id) total += v.montant;
     if (v.depuisId === compte.id) total -= v.montant;
   }
   return total;
 }
 
-export function calculerSolde(compteId) {
-  const compte = etat.comptes.find(c => c.id === compteId);
-  if (!compte) return 0; // compte pas encore reçu (synchro partielle)
-  if (estPlacement(compte)) return valeurEstimee(compte);
+// Solde d'un compte, jusqu'à une date incluse si elle est précisée
+export function soldeAu(compte, date) {
+  if (estPlacement(compte)) return valeurPlacementAu(compte, date || aujourdhui());
   let solde = compte.soldeDepart;
   for (const op of etat.operations) {
-    if (op.compteId !== compteId) continue;
-    if (op.sens === "revenu") solde += op.montant;
-    else solde -= op.montant;
+    if (op.compteId !== compte.id || (date && op.date > date)) continue;
+    solde += op.sens === "revenu" ? op.montant : -op.montant;
   }
   for (const v of etat.virements) {
-    if (v.depuisId === compteId) solde -= v.montant;
-    if (v.versId === compteId) solde += v.montant;
+    if (date && v.date > date) continue;
+    if (v.versId === compte.id) solde += v.montant;
+    if (v.depuisId === compte.id) solde -= v.montant;
   }
-  solde += totalAjustements(compteId);
-  return solde;
+  return solde + totalAjustements(compte.id, date);
+}
+
+export function calculerSolde(compteId) {
+  const compte = etat.comptes.find(c => c.id === compteId);
+  return compte ? soldeAu(compte) : 0; // compte pas encore reçu (synchro partielle)
 }
 
 // Total des ajustements de solde d'un compte (jusqu'à une date incluse, si elle est précisée).
 // Un ajustement corrige le solde sans être une dépense ni un revenu.
-export function totalAjustements(compteId, jusquau) {
+function totalAjustements(compteId, jusquau) {
   let total = 0;
   for (const a of etat.ajustements || []) {
     if (a.compteId === compteId && (!jusquau || a.date <= jusquau)) total += a.montant;

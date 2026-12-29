@@ -2,9 +2,9 @@
 
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
-import { centimesVersEuros, echapper, eurosVersCentimes, nouvelEnregistrement } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, eurosVersCentimes, montantSigne, nouvelEnregistrement, texteGain } from "../noyau/outils.js";
 import { comptesActifs, estPlacement, netVerse, valeurEstimee } from "../noyau/comptes.js";
-import { bilanAnnuel, debutSuivi, seriePlacement, verseAu } from "../noyau/placements.js";
+import { bilanAnnuel, debutSuivi, seriePlacement } from "../noyau/placements.js";
 import { aujourdhui, dateLisible, enJours } from "../noyau/dates.js";
 import { choisirPeriode, periodesUtiles, serieTotale } from "../noyau/patrimoine.js";
 import { rafraichir } from "../rendu.js";
@@ -21,18 +21,14 @@ export function afficherBandeauPlacements() {
   }
   const valeur = comptes.reduce((s, c) => s + valeurEstimee(c), 0);
   const verse = comptes.reduce((s, c) => s + netVerse(c), 0);
-  const gain = valeur - verse;
-  const signe = gain >= 0 ? "+" : "−";
-  const pct = verse > 0
-    ? " (" + signe + (Math.abs(gain) / verse * 100).toFixed(1).replace(".", ",") + " %)"
-    : "";
   zone.innerHTML = `
     <div class="total-page">
         <div class="petit">Valeur totale des placements</div>
         <div class="gros">${centimesVersEuros(valeur)}</div>
-        <div class="petit">Gain ${signe} ${centimesVersEuros(Math.abs(gain))}${pct}, pour ${centimesVersEuros(verse)} versés</div>
+        <div class="petit">${texteGain(valeur, verse)}, pour ${centimesVersEuros(verse)} versés</div>
     </div>`;
 }
+
 // Sous le total : la courbe de tous les placements réunis, et ce qui a été gagné sur la période
 let periode = "tout";
 
@@ -49,7 +45,7 @@ export function afficherCourbeTotale() {
   const premier = points[0], dernier = points[points.length - 1];
   const verse = dernier.verse - premier.verse;
   const gain = dernier.valeur - premier.valeur - verse;
-  const colore = montant => `<b class="${montant >= 0 ? "succes" : "texte-alerte"}">${montant >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(montant))}</b>`;
+  const colore = montant => `<b class="${montant >= 0 ? "succes" : "texte-alerte"}">${montantSigne(montant)}</b>`;
   const texte = (titre, detail) => `<div>${titre}</div><div class="mu">${detail}</div>`;
   zone.innerHTML = htmlCourbe("placements", {
     points, avecVerse: true,
@@ -70,21 +66,12 @@ export function ajouterValorisation(compteId, texteValeur) {
   etat.valorisations.push({
     ...nouvelEnregistrement("p"),
     compteId: compteId,
-    date: new Date().toLocaleDateString("sv-SE"),
+    date: aujourdhui(),
     valeur: valeur
   });
   sauvegarder();
   rafraichir();
   return { ok: true, message: "Valeur enregistrée" };
-}
-
-function texteGain(valeur, verse) {
-  const gain = valeur - verse;
-  const signe = gain >= 0 ? "+" : "−";
-  const pct = verse > 0
-    ? " (" + signe + (Math.abs(gain) / verse * 100).toFixed(1).replace(".", ",") + " %)"
-    : "";
-  return "Gain " + signe + " " + centimesVersEuros(Math.abs(gain)) + pct;
 }
 
 function dateCourte(date) {
@@ -172,7 +159,7 @@ export function afficherValorisations() {
     if (!compte) continue; // compte pas encore reçu (synchro partielle)
     zone.innerHTML += `
       <div class="op">
-        <div>${echapper(compte.nom)}<small>${dateLisible(v.date)}</small><small>${texteGain(v.valeur, verseAu(compte, v.date))}</small></div>
+        <div>${echapper(compte.nom)}<small>${dateLisible(v.date)}</small><small>${texteGain(v.valeur, netVerse(compte, v.date))}</small></div>
         <span>${centimesVersEuros(v.valeur)}</span>
         <button class="supprimer" data-id="${v.id}" aria-label="Supprimer">${icone("croix")}</button>
       </div>`;

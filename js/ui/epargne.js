@@ -1,14 +1,14 @@
 // Onglet Livrets : matelas de sécurité, plans d'épargne, objectifs d'achat.
 
 import { comptesActifs, estPlacement, iconeType, porteeDuCompte, totalPar } from "../noyau/comptes.js";
-import { dateLisible, moisCourant, nomMois } from "../noyau/dates.js";
+import { aujourdhui, dateLisible, moisCourant, nomMois } from "../noyau/dates.js";
 import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
 import { FREQUENCES, provisions } from "../noyau/recurrences.js";
 import { icone } from "../noyau/icones.js";
 import { totalEnveloppes, totalMisDeCote, virementsVersLeMois } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { depensesMensuelles, partDuCommunEstimee } from "../noyau/operations.js";
-import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, normaliser, nouvelEnregistrement } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, montantSigne, normaliser, nouvelEnregistrement } from "../noyau/outils.js";
 import { rafraichir } from "../rendu.js";
 import { montrerNotif, supprimerAvecAnnulation } from "./notifications.js";
 
@@ -28,16 +28,16 @@ export function afficherBandeauLivrets() {
     if (ids.has(v.versId)) flux += v.montant;
     if (ids.has(v.depuisId)) flux -= v.montant;
   }
-  const signe = flux >= 0 ? "+" : "−";
   const enveloppes = totalEnveloppes();
   zone.innerHTML = `
     <div class="total-page">
         <div class="petit">Total des livrets</div>
         <div class="gros">${centimesVersEuros(totalPar(c => c.type === "livret"))}</div>
-        <div class="petit">${signe} ${centimesVersEuros(Math.abs(flux))} ce mois-ci (versements nets)</div>
+        <div class="petit">${montantSigne(flux)} ce mois-ci (versements nets)</div>
     </div>
     ${enveloppes > 0 ? ligneMontant("Dont réservé à tes objectifs d'achat", enveloppes) : ""}`;
 }
+
 // Livrets perso uniquement : le matelas et les objectifs d'achat sont privés
 // (un livret commun appartient au foyer, il ne couvre pas mes seuls besoins).
 const estLivretPerso = c => c.type === "livret" && porteeDuCompte(c.id) === "perso";
@@ -96,12 +96,12 @@ export function afficherProvisions() {
   zone.innerHTML = `
     <div class="mu">À mettre de côté chaque mois : ${totaux}</div>
     ${liste.map(p => {
-      const nom = p.r.note || nomCategorie(p.r.categorie);
+      const nom = p.r.note ? echapper(p.r.note) : nomCategorie(p.r.categorie);
       const quand = p.moisRestants === 0 ? "ce mois-ci" : nomMois(p.prochaine);
       return `
       <div class="op">
         <i class="pastille">${iconeCategorie(p.r.categorie)}</i>
-        <div>${echapper(nom)}${p.portee === "commun" ? " · commun" : ""}
+        <div>${nom}${p.portee === "commun" ? " · commun" : ""}
           <small>${centimesVersEuros(p.r.montant)} ${echapper(FREQUENCES[p.r.frequence] || "")} · prochaine : ${echapper(quand)}</small>
           <small>Devrait être de côté aujourd'hui : ${centimesVersEuros(p.attendu)}</small>
         </div>
@@ -113,7 +113,7 @@ export function afficherProvisions() {
 export function afficherObjectifs() {
   const zone = document.getElementById("liste-objectifs");
   const choix = document.getElementById("objectif-choix");
-    document.getElementById("bloc-mises").hidden = etat.objectifs.length === 0;
+  document.getElementById("bloc-mises").hidden = etat.objectifs.length === 0;
   const memoire = choix.value;
   zone.innerHTML = "";
   choix.innerHTML = "";
@@ -166,7 +166,7 @@ export function afficherMises() {
     zone.innerHTML += `
       <div class="op">
         <div>${echapper(o ? o.nom : "?")}<small>${dateLisible(m.date)}${retrait ? " · Retrait" : ""}</small></div>
-        <span class="${retrait ? "" : "revenu"}">${retrait ? "−" : "+"} ${centimesVersEuros(Math.abs(m.montant))}</span>
+        <span class="${retrait ? "" : "revenu"}">${montantSigne(m.montant)}</span>
         <button class="supprimer" data-mise="${m.id}" aria-label="Supprimer">${icone("croix")}</button>
       </div>`;
   }
@@ -284,7 +284,7 @@ function mettreDeCote(sens) {
     ...nouvelEnregistrement("m"),
     objectifId: objectifId,
     montant: montant * sens,
-    date: new Date().toLocaleDateString("sv-SE")
+    date: aujourdhui()
   });
   document.getElementById("objectif-ajout").value = "";
   sauvegarder();

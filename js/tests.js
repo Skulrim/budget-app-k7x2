@@ -2,7 +2,8 @@
 // Ils travaillent sur l'état en mémoire ; tests.html bloque toute écriture dans le stockage.
 
 import { moisDeLAnnee } from "./noyau/bilan.js";
-import { calculerSolde, porteeDuCompte, valeurPlacementAu } from "./noyau/comptes.js";
+import { nomBrutCategorie, nomCategorie } from "./noyau/categories.js";
+import { calculerSolde, netVerse, porteeDuCompte, valeurPlacementAu } from "./noyau/comptes.js";
 import { ajouterMois, ecartMois, jourLisible, moisCourant, moisDecale } from "./noyau/dates.js";
 import { cleDe, etat, migrerCreeLe, sauvegarder } from "./noyau/etat.js";
 import { chargesFixes, fluxDuMois, trajet } from "./noyau/flux.js";
@@ -10,8 +11,8 @@ import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
 import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones.js";
 import { comparaisonMoisPrecedent, depenseDuMois, depensesMensuelles, depensesParCategorie, entreesPour, partDuCommunEstimee } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
-import { bilanAnnuel, seriePlacement, verseAu } from "./noyau/placements.js";
-import { choisirPeriode, periodesUtiles, projeterPlacements, serieTotale, totauxAu } from "./noyau/patrimoine.js";
+import { bilanAnnuel, seriePlacement } from "./noyau/placements.js";
+import { choisirPeriode, periodesUtiles, projeterPlacements, serieTotale, totauxAu, variationEpargne } from "./noyau/patrimoine.js";
 import { comparerSolde, dernierControle, montantsDuTexte, mouvementsDuCompte, noterControle, pistesEcart, pointer, rapprocher, rapprocherAjouts } from "./noyau/pointage.js";
 import { enregistrerPoint, serieDePoints } from "./noyau/pointSemaine.js";
 import { calculerPrevision, resteFinDeMois } from "./noyau/prevision.js";
@@ -159,7 +160,7 @@ test("Placement : un versement n'est pas un gain, et le bilan par année retrouv
   egal(b, { annees: [{ annee: 2026, verse: -5000, gain: 15000 }, { annee: 2025, verse: 20000, gain: 5000 }],
             avant: { verse: 100000, gain: 10000 } });
   const total = cle => b.avant[cle] + b.annees.reduce((s, a) => s + a[cle], 0);
-  egal(total("verse"), verseAu(pea, "2026-08-01"));
+  egal(total("verse"), netVerse(pea, "2026-08-01"));
   egal(total("verse") + total("gain"), valeurPlacementAu(pea, "2026-08-01"));
   egal(bilanAnnuel([], "2026-08-01"), { annees: [], avant: null });
 });
@@ -686,6 +687,61 @@ test("Réponse : budget qui avance, dépassement, autre mois, virement", () => {
   egal(ajouter("o4", 100, "2026-11-30").jauge, null);
   etat.virements = [vir("v1", "cperso", "clivret", 1000, "2026-12-22")];
   vrai(reponseVirement(etat.virements[0]).titre.includes("Livret"));
+});
+
+// ===== Récurrents en retard et noms =====
+section("Récurrents en retard et noms");
+function recPasse(id, champs) {
+  return { id, creeLe: 1, modifieLe: 1, compteId: "cperso", sens: "depense", categorie: "autre", montant: 1000,
+           jour: 5, note: "", frequence: 1, debut: "2026-11", pourMoisSuivant: false, traites: [], ...champs };
+}
+test("Prévision : un mois passé resté à valider est compté, jusqu'à ce qu'il soit validé ou passé", () => {
+  repartir();
+  etat.recurrentes = [recPasse("r1", { traites: ["2026-12"] })];
+  const p = calculerPrevision("perso", "2026-12-22");
+  egal([p.prevu, p.detail.depenses.length, p.detail.depenses[0].retard], [99000, 1, "2026-11"]);
+  etat.recurrentes[0].traites = ["2026-11", "2026-12"];
+  egal(calculerPrevision("perso", "2026-12-22").prevu, 100000);
+});
+test("Retard : n'entame pas le budget de ce mois-ci", () => {
+  repartir();
+  etat.recurrentes = [recPasse("r1", { traites: ["2026-12"] })];
+  etat.budgets = [{ portee: "perso", categorie: "autre", montant: 5000 }];
+  egal(calculerPrevision("perso", "2026-12-22").prevu, 100000 - 1000 - 5000);
+});
+test("Retard : la paie du mois dernier « pour le mois suivant » sert ce mois-ci", () => {
+  repartir();
+  etat.recurrentes = [recPasse("r1", { sens: "revenu", montant: 200000, jour: 28, pourMoisSuivant: true })];
+  egal(calculerPrevision("perso", "2026-12-22").prevu, 300000);
+});
+test("Versement de l'autre personne : ses mois non validés ne se cumulent pas", () => {
+  repartir();
+  etat.comptes.push({ id: "xautre", nom: "Autre", type: "externe", proprietaire: "commun", soldeDepart: 0, verseDepart: 0, creeLe: 1, modifieLe: 1 });
+  etat.recurrentes = [recPasse("r1", { type: "virement", depuisId: "xautre", versId: "ccommun", montant: 7000, debut: "2026-09" })];
+  egal(calculerPrevision("commun", "2026-12-22").prevu, 57000);
+});
+test("Récurrent déjà écrit par l'autre téléphone, pas encore marqué : compté une seule fois", () => {
+  repartir();
+  etat.recurrentes = [recPasse("r1", { debut: "2026-12" })];
+  etat.operations = [{ ...op("x", "cperso", "depense", 1000, "2026-12-05"), id: nouvelleEcheance(etat.recurrentes[0], "2026-12").id }];
+  egal(calculerPrevision("perso", "2026-12-22").prevu, 99000);
+  egal(recurrentsAVenir({ portee: "perso", categorie: "autre" }, "2026-12-22"), 0);
+  egal(prochaineEcheance(etat.recurrentes[0], "2026-12"), "2027-01");
+});
+test("Nom de catégorie : tel quel pour l'export, échappé une seule fois pour la page", () => {
+  const avant = etat.categories;
+  etat.categories = [{ id: "cafe", nom: "Café & thé d'ici", sens: "depense", portee: "perso" }];
+  egal([nomBrutCategorie("cafe"), nomCategorie("cafe")], ["Café & thé d'ici", "Café &amp; thé d&#39;ici"]);
+  etat.categories = avant;
+});
+test("Épargne prise ce mois-ci : livret et placements, sans les comptes courants", () => {
+  repartir();
+  etat.operations = [op("o1", "cperso", "depense", 500, "2026-11-10")];
+  etat.virements = [vir("v1", "cperso", "clivret", 1000, "2026-11-20"), vir("v2", "cperso", "clivret", 2500, "2026-12-03")];
+  egal(variationEpargne("2026-12-22"), 2500);
+  etat.operations = [];
+  etat.virements = [vir("v2", "cperso", "clivret", 2500, "2026-12-03")];
+  egal(variationEpargne("2026-12-22"), null);
 });
 
 // ===== Affichage =====

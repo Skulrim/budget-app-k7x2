@@ -4,9 +4,9 @@ import { nomCategorie } from "../noyau/categories.js";
 import { aujourdhui, dateLisible, moisCourant, moisDecale, moisEntre, moisPrecedent } from "../noyau/dates.js";
 import { etat } from "../noyau/etat.js";
 import { comparaisonMoisPrecedent, depensesParCategorie, variationPourcent } from "../noyau/operations.js";
-import { centimesVersEuros, echapper, eurosRonds, somme } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, montantSigne, somme } from "../noyau/outils.js";
 import { choisirPeriode, periodesUtiles, premierJour, serieTotale } from "../noyau/patrimoine.js";
-import { htmlCourbe, htmlPeriodes } from "./courbe.js";
+import { htmlCourbe, htmlHistogramme, htmlPeriodes } from "./courbe.js";
 import { cliquerBudget } from "./mouvements.js";
 import { compteAffiche } from "./ongletsBanque.js";
 
@@ -106,7 +106,7 @@ export function afficherCourbeEpargne() {
     + htmlCourbe("argent", {
       points,
       titre: "Évolution : " + centimesVersEuros(dernier.valeur),
-      repos: texte(dernier, `<b class="${delta >= 0 ? "succes" : "texte-alerte"}">${delta >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(delta))}</b> depuis le ${dateLisible(p.debut)}`),
+      repos: texte(dernier, `<b class="${delta >= 0 ? "succes" : "texte-alerte"}">${montantSigne(delta)}</b> depuis le ${dateLisible(p.debut)}`),
       lire: point => texte(point, "le " + dateLisible(point.date))
     })
     + htmlPeriodes(periodesUtiles(debut), p.id);
@@ -139,20 +139,8 @@ export function afficherHistogrammeMois() {
         (<b class="${vTotal.classe}">${vTotal.texte}</b>).</div>`
     : `<div class="mu">Aucune dépense à la même date le mois dernier : pas de comparaison.</div>`;
 
-  const colonnes = serie.map(p => {
-    const hauteur = p.total > 0 ? Math.max(4, Math.round(p.total / max * 100)) : 0;
-    const [a, m] = p.mois.split("-").map(Number);
-    const nom = new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "short" });
-    return `
-      <div class="histo-col${p.mois === courant ? " courant" : ""}">
-        <small class="histo-val">${p.total > 0 ? eurosRonds(p.total) : "—"}</small>
-        <div class="histo-zone"><div class="histo-barre" style="height:${hauteur}%"></div></div>
-        <small class="histo-mois">${echapper(nom)}</small>
-      </div>`;
-  }).join("");
-
   zone.innerHTML = `
-    <div class="histo">${colonnes}</div>
+    ${htmlHistogramme(serie)}
     ${comparaison}
     ${moyenne !== null
       ? `<div class="mu">Moyenne des mois précédents : ${centimesVersEuros(moyenne)}. Le mois en cours (en couleur pleine) n'est pas terminé.</div>`

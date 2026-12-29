@@ -2,14 +2,15 @@
 //  - mois passé : le même écran que le mois en cours, avec les chiffres de ce mois-là ;
 //  - mois à venir : ce qu'il devrait rester, et le détail de la prévision.
 
-import { calculerBilan, MOIS_A_VENIR, moisDeLAnnee } from "../noyau/bilan.js";
+import { MOIS_A_VENIR, moisDeLAnnee } from "../noyau/bilan.js";
 import { etiquetteCategorie } from "../noyau/categories.js";
 import { porteeDuCompte } from "../noyau/comptes.js";
-import { ajouterMois, aujourdhui, dateEcheance, moisCourant, moisDecale, moisPrecedent } from "../noyau/dates.js";
+import { ajouterMois, aujourdhui, dateEcheance, moisCourant, moisDecale, moisPrecedent, nomMois, nomMoisSeul } from "../noyau/dates.js";
+import { plansDuMois } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { fluxDuMois } from "../noyau/flux.js";
 import { depenseDuMois, moisAvecMouvements } from "../noyau/operations.js";
-import { centimesVersEuros, echapper, htmlMontant, ligneMontant } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, htmlMontant, ligneMontant, majuscule, montantSigne } from "../noyau/outils.js";
 import { totauxAu } from "../noyau/patrimoine.js";
 import { resteFinDeMois } from "../noyau/prevision.js";
 import { bureau } from "./clavier.js";
@@ -25,15 +26,11 @@ let anneeVue = "";       // année affichée par le calendrier
 let portee = "perso";    // dépenses et budgets affichés
 
 const $ = id => document.getElementById(id);
-const signe = montant => (montant < 0 ? "− " : "+ ") + centimesVersEuros(Math.abs(montant));
 
 // « novembre », ou « novembre 2025 » si ce n'est pas l'année en cours
 function nomDuMois(mois) {
-  const options = { month: "long" };
-  if (mois.slice(0, 4) !== moisCourant().slice(0, 4)) options.year = "numeric";
-  return new Date(mois + "-15T12:00:00").toLocaleDateString("fr-FR", options);
+  return mois.slice(0, 4) === moisCourant().slice(0, 4) ? nomMoisSeul(mois) : nomMois(mois);
 }
-const majuscule = texte => texte.charAt(0).toUpperCase() + texte.slice(1);
 
 // Mois qui ont des mouvements, du plus récent au plus ancien, mois en cours compris
 function moisDisponibles() {
@@ -70,9 +67,8 @@ function dessinerTitre(connus) {
     <div class="annee">${fleche(-1, "Année précédente", anneeVue <= premiere)}<strong aria-live="polite">${anneeVue}</strong>${fleche(1, "Année suivante", anneeVue >= derniere)}</div>
     <div class="douze-mois">${moisDeLAnnee(anneeVue, connus, courant).map(({ mois: m, type }) => {
       const actif = m === vu;
-      const court = new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "short" });
       return `<button type="button" data-mois-accueil="${m}" class="${[type, actif ? "actif" : "", negatifs.has(m) ? "negatif" : ""].filter(Boolean).join(" ")}"
-        aria-label="${nomDuMois(m)}${type === "avenir" ? ", prévision" : ""}${negatifs.has(m) ? ", dans le rouge" : ""}" aria-pressed="${actif}"${moisOuvrable(m, connus) ? "" : " disabled"}>${majuscule(court)}</button>`;
+        aria-label="${nomDuMois(m)}${type === "avenir" ? ", prévision" : ""}${negatifs.has(m) ? ", dans le rouge" : ""}" aria-pressed="${actif}"${moisOuvrable(m, connus) ? "" : " disabled"}>${majuscule(nomMoisSeul(m, "short"))}</button>`;
     }).join("")}</div>`;
 }
 
@@ -90,12 +86,12 @@ function carteReste(p, mois) {
 
 function carteGarde(mois) {
   const f = fluxDuMois(mois);
-  const bilan = calculerBilan(mois);
+  const plans = plansDuMois(mois);
   const lignes = [ligneMontant("Dépenses perso", f.totalDepenses)];
   if (f.commun !== 0) lignes.push(ligneMontant(f.commun > 0 ? "Versé au commun" : "Reçu du commun", Math.abs(f.commun)));
   if (f.epargne !== 0) lignes.push(ligneMontant(f.epargne > 0 ? "Mis de côté" : "Pris sur l'épargne", Math.abs(f.epargne)));
-  if (bilan.plansTotal > 0) {
-    lignes.push(`<div class="ligne"><span>Plans d'épargne tenus</span><strong>${bilan.plansTenus} sur ${bilan.plansTotal}</strong></div>`);
+  if (plans.total > 0) {
+    lignes.push(`<div class="ligne"><span>Plans d'épargne tenus</span><strong>${plans.tenus} sur ${plans.total}</strong></div>`);
   }
   const phrase = f.gagne === 0 ? "Aucun revenu noté ce mois-là"
     : f.garde < 0 ? `Il est parti plus que les ${centimesVersEuros(f.gagne)} gagnés`
@@ -135,7 +131,7 @@ function dessinerMois(mois) {
   const { total, parts } = totauxAu(fin);
   const nom = nomDuMois(mois);
   $("passe-patrimoine").innerHTML = htmlPatrimoine({ titre: "Total fin " + nom, total, parts,
-    note: signe(total - totauxAu(avant).total) + " sur le mois" });
+    note: montantSigne(total - totauxAu(avant).total) + " sur le mois" });
 
   const restes = carteReste("commun", mois) + carteReste("perso", mois);
   $("passe-restes").innerHTML = `<h2>Ce qu'il restait fin ${nom}</h2><div class="previsions">${restes}</div>`;

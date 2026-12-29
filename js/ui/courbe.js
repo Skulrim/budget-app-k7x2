@@ -1,7 +1,7 @@
-// Courbe à toucher : glisser le doigt dessus affiche la valeur du jour visé.
+// Dessins partagés : courbe à toucher (glisser le doigt dessus affiche la valeur du jour visé) et barres par mois.
 
-import { enJours } from "../noyau/dates.js";
-import { echapper } from "../noyau/outils.js";
+import { enJours, moisCourant, nomMoisSeul } from "../noyau/dates.js";
+import { echapper, eurosRonds } from "../noyau/outils.js";
 
 const L = 300, H = 120, MARGE = 8;
 const courbes = new Map(); // id -> { points, x, y, repos, lire }
@@ -75,4 +75,15 @@ export function htmlPeriodes(periodes, active) {
   if (periodes.length < 2) return "";
   return `<div class="periodes">${periodes.map(p =>
     `<button type="button" data-periode="${p.id}" class="${p.id === active ? "actif" : ""}" aria-pressed="${p.id === active}">${p.nom}</button>`).join("")}</div>`;
+}
+
+// Une barre par mois, le mois en cours en couleur pleine : serie = [{ mois, total }]
+export function htmlHistogramme(serie) {
+  const max = Math.max(...serie.map(p => p.total));
+  return `<div class="histo">${serie.map(p => `
+      <div class="histo-col${p.mois === moisCourant() ? " courant" : ""}">
+        <small class="histo-val">${p.total > 0 ? eurosRonds(p.total) : "—"}</small>
+        <div class="histo-zone"><div class="histo-barre" style="height:${p.total > 0 ? Math.max(4, Math.round(p.total / max * 100)) : 0}%"></div></div>
+        <small class="histo-mois">${nomMoisSeul(p.mois, "short")}</small>
+      </div>`).join("")}</div>`;
 }

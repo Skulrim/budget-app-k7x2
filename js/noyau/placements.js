@@ -1,22 +1,11 @@
 // Placements : ce qui a été versé, ce qui a été gagné (aucun accès au DOM).
 
-import { valeurPlacementAu } from "./comptes.js";
+import { netVerse, valeurPlacementAu } from "./comptes.js";
 import { aujourdhui, dateDuMoment, enJours, veille } from "./dates.js";
 import { etat } from "./etat.js";
 
-// Versé net sur un compte à une date (incluse)
-export function verseAu(compte, date) {
-  let total = compte.verseDepart || 0;
-  for (const v of etat.virements) {
-    if (v.date > date) continue;
-    if (v.versId === compte.id) total += v.montant;
-    if (v.depuisId === compte.id) total -= v.montant;
-  }
-  return total;
-}
-
 function gainAu(compte, date) {
-  return valeurPlacementAu(compte, date) - verseAu(compte, date);
+  return valeurPlacementAu(compte, date) - netVerse(compte, date);
 }
 
 function valorisationsDe(compte, jour) {
@@ -60,7 +49,7 @@ export function seriePlacement(compte, jour = aujourdhui()) {
     if (date > debut) dates.add(veille(date)); // la marche du versement est verticale
   }
   return [...dates].sort().map(date => {
-    const verse = verseAu(compte, date);
+    const verse = netVerse(compte, date);
     return { date, valeur: verse + gainEstime(date), verse, releve: releves.has(date) };
   });
 }
@@ -77,7 +66,7 @@ export function bilanAnnuel(comptes, jour = aujourdhui()) {
     avant.gain += gain;
     for (let a = Number(debutSuivi(compte, jour).slice(0, 4)); a <= Number(jour.slice(0, 4)); a++) {
       const fin = a + "-12-31" < jour ? a + "-12-31" : jour;
-      const verseFin = verseAu(compte, fin), gainFin = gainAu(compte, fin);
+      const verseFin = netVerse(compte, fin), gainFin = gainAu(compte, fin);
       annees[a] = annees[a] || { annee: a, verse: 0, gain: 0 };
       annees[a].verse += verseFin - verse;
       annees[a].gain += gainFin - gain;

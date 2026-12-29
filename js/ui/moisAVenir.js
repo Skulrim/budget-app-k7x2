@@ -5,7 +5,7 @@ import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
 import { comptesActifs, porteeDuCompte } from "../noyau/comptes.js";
 import { ecartMois, moisCourant, nomMois } from "../noyau/dates.js";
 import { icone } from "../noyau/icones.js";
-import { centimesVersEuros, echapper, eurosVersCentimes } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, eurosVersCentimes, majuscule, montantSigne } from "../noyau/outils.js";
 import { projeter } from "../noyau/projection.js";
 import { FREQUENCES } from "../noyau/recurrences.js";
 
@@ -16,9 +16,6 @@ const NOMS = { commun: "Compte commun", perso: "Mes comptes perso" };
 let moisVu = null;
 let redessiner = () => {};
 const $ = id => document.getElementById(id);
-
-const majuscule = texte => texte.charAt(0).toUpperCase() + texte.slice(1);
-const signe = montant => (montant > 0 ? "+ " : "− ") + centimesVersEuros(Math.abs(montant));
 
 export const aUnCompte = portee =>
   comptesActifs().some(c => c.type === "courant" && porteeDuCompte(c.id) === portee);
@@ -86,7 +83,7 @@ function htmlCompte(p) {
     <div class="moyen${m.reste < 0 ? " texte-alerte" : ""}">${centimesVersEuros(m.reste)}</div>
     ${m.reste !== sans.reste ? `<div class="mu">${centimesVersEuros(sans.reste)} sans la simulation</div>` : ""}
     <div class="mois-prevu${m.reste < 0 ? " negatif" : ""}">${barreMois(m, sans)}
-      ${m.lignes.map(l => `<div class="ligne">${nomLigne(l)}<span>${signe(l.montant)}</span></div>`).join("")}</div>`;
+      ${m.lignes.map(l => `<div class="ligne">${nomLigne(l)}<span>${montantSigne(l.montant)}</span></div>`).join("")}</div>`;
 }
 
 function htmlHypotheses() {
@@ -94,7 +91,7 @@ function htmlHypotheses() {
   return ["commun", "perso"].flatMap(p => hypotheses[p].map((h, i) => `
     <div class="op">
       <div>${echapper(h.nom)}<small>${h.frequence === 0 ? "Une fois, en " : majuscule(FREQUENCES[h.frequence]) + ", dès "}${nomMois(h.debut)}${deuxComptes ? (p === "commun" ? " · commun" : " · perso") : ""}</small></div>
-      <span>${signe(h.sens === "revenu" ? h.montant : -h.montant)}</span>
+      <span>${montantSigne(h.sens === "revenu" ? h.montant : -h.montant)}</span>
       <button type="button" class="supprimer" data-hypothese="${p}:${i}" aria-label="Retirer de la simulation">${icone("croix")}</button>
     </div>`)).join("");
 }

@@ -282,16 +282,19 @@ export function afficherRecurrentes() {
   zone.innerHTML = etat.recurrentes.map(r => {
     const note = r.note ? `<small>${echapper(r.note)}</small>` : "";
     const rythme = "Le " + r.jour + ", " + (FREQUENCES[r.frequence || 1] || "chaque mois");
+    const boutons = `<button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">${icone("crayon")}</button>
+          <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">${icone("croix")}</button>`;
     if (r.type === "virement") {
       const de = etat.comptes.find(c => c.id === r.depuisId);
       const vers = etat.comptes.find(c => c.id === r.versId);
+      // Créé sur l'autre téléphone (compte « externe ») : c'est là-bas qu'il se modifie
+      const deLAutre = [de, vers].some(c => c && c.type === "externe");
       return `
         <div class="op">
           <i class="pastille">${icone("echange")}</i>
-          <div>Virement<small>${rythme} · ${de ? echapper(de.nom) : "?"} → ${vers ? echapper(vers.nom) : "?"}</small>${note}</div>
+          <div>${deLAutre ? "Versement" : "Virement"}<small>${rythme} · ${de ? echapper(de.nom) : "?"} → ${vers ? echapper(vers.nom) : "?"}</small>${note}</div>
           <span>${centimesVersEuros(r.montant)}</span>
-          <button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">${icone("crayon")}</button>
-          <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">${icone("croix")}</button>
+          ${deLAutre ? "" : boutons}
         </div>`;
     }
     const compte = etat.comptes.find(c => c.id === r.compteId);
@@ -301,8 +304,7 @@ export function afficherRecurrentes() {
         <i class="pastille">${iconeCategorie(r.categorie)}</i>
         <div>${nomCategorie(r.categorie)}<small>${rythme} · ${compte ? echapper(compte.nom) : "?"}</small>${note}</div>
         <span>${signe} ${centimesVersEuros(r.montant)}</span>
-        <button class="supprimer" data-rec-edit="${r.id}" aria-label="Modifier">${icone("crayon")}</button>
-        <button class="supprimer" data-rec-supp="${r.id}" aria-label="Supprimer">${icone("croix")}</button>
+        ${boutons}
       </div>`;
   }).join("");
 }

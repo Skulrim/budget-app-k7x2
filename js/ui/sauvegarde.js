@@ -4,7 +4,7 @@ import { aujourdhui } from "../noyau/dates.js";
 import { espaceDe, idsCommun } from "../noyau/espaces.js";
 import { CLE_ETAT, LISTES_SUIVIES, etat, horloge, migrerCreeLe, sauvegarder } from "../noyau/etat.js";
 import { echapper } from "../noyau/outils.js";
-import { nomCategorie } from "../noyau/categories.js";
+import { nomBrutCategorie } from "../noyau/categories.js";
 import { enregistrementValide, etatValide } from "../noyau/validation.js";
 import { rafraichir } from "../rendu.js";
 import { montrerNotif } from "./notifications.js";
@@ -75,11 +75,11 @@ function montantCsv(centimes) {
   return (centimes / 100).toFixed(2).replace(".", ",");
 }
 
-export function mouvementsCsv() {
+function mouvementsCsv() {
   const nom = id => (etat.comptes.find(c => c.id === id) || {}).nom || "?";
   const lignes = [];
   for (const o of etat.operations) {
-    lignes.push([o.date, o.sens === "revenu" ? "Revenu" : "Dépense", nom(o.compteId), "", nomCategorie(o.categorie),
+    lignes.push([o.date, o.sens === "revenu" ? "Revenu" : "Dépense", nom(o.compteId), "", nomBrutCategorie(o.categorie),
       montantCsv(o.sens === "revenu" ? o.montant : -o.montant), o.note || ""]);
   }
   for (const v of etat.virements) {
@@ -213,7 +213,7 @@ function copiesDeSecours() {
   return copies.sort((a, b) => b.horodatage - a.horodatage);
 }
 
-export function afficherCopiesSecours() {
+function afficherCopiesSecours() {
   const copies = copiesDeSecours();
   document.getElementById("bloc-copies-secours").hidden = copies.length === 0;
   document.getElementById("liste-copies-secours").innerHTML = copies.map(c => {

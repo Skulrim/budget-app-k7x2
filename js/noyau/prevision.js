@@ -1,11 +1,10 @@
 // Prévision de la trésorerie à la fin du mois, pour le commun ou pour le perso (aucun affichage).
 
-import { comptesActifs, porteeDuCompte, totalPar } from "./comptes.js";
-import { aujourdhui, dateEcheance, dernierJourDuMois } from "./dates.js";
-import { soldeAu } from "./epargne.js";
+import { comptesActifs, porteeDuCompte, soldeAu, totalPar } from "./comptes.js";
+import { aujourdhui, dateEcheance } from "./dates.js";
 import { etat } from "./etat.js";
 import { depenseDuMois } from "./operations.js";
-import { echeanceCeMois } from "./recurrences.js";
+import { dejaTraite, echeanceCeMois, moisEnRetard } from "./recurrences.js";
 
 function compteActif(id) {
   const c = etat.comptes.find(x => x.id === id);
@@ -51,6 +50,7 @@ export function resteFinDeMois(portee, mois) {
 //   solde des comptes courants de cette portée
 //   − argent « pour le mois suivant » déjà encaissé ou viré ce mois-ci (salaire de fin de mois, virement fait à la paie)
 //   + récurrents du mois pas encore validés (revenus, dépenses, virements qui entrent ou sortent de ces comptes)
+//   + récurrents des mois passés restés « À valider » : l'argent n'a pas encore bougé dans l'appli
 //   − ce qu'il reste à dépenser dans chaque budget de cette portée (plafond − déjà dépensé),
 //     sans recompter les dépenses récurrentes de la même catégorie, déjà prises plus haut.
 // Hypothèse prudente : on dépense jusqu'au plafond. Les catégories sans budget ne sont pas estimées.
@@ -71,33 +71,43 @@ export function calculerPrevision(portee, dateDuJour = aujourdhui()) {
   let revenus = 0, depenses = 0, virements = 0;
   const recParCategorie = {};
   const detail = { revenus: [], depenses: [], virements: [], budgets: [] };
-  for (const r of etat.recurrentes) {
-    if (!echeanceCeMois(r, mois) || r.traites.includes(mois)) continue;
-    const cle = "r:" + r.id;
+  // retard : mois passé d'un récurrent resté « À valider » (null = l'échéance de ce mois-ci)
+  const compter = (r, retard) => {
+    // Une ligne en retard ne s'écarte pas ici : on la valide ou on la passe dans « À valider »
+    const cle = retard ? null : "r:" + r.id;
     const exclu = exclusions.has(cle);
+    // Fait à la paie, sert au mois suivant ; en retard, c'est donc à ce mois-ci qu'il sert
+    const pourPlusTard = Boolean(r.pourMoisSuivant) && !retard;
     if (r.type === "virement") {
       const de = compteActif(r.depuisId), vers = compteActif(r.versId);
-      if (!de || !vers) continue;
+      if (!de || !vers) return;
+      // Versement de l'autre personne : c'est à elle de le valider, on ne cumule pas ses oublis
+      if (retard && (de.type === "externe" || vers.type === "externe")) return;
       const sortie = dansLePerimetre(de), entree = dansLePerimetre(vers);
-      if (sortie === entree) continue; // ne concerne pas cette portée (ou reste à l'intérieur)
-      if (r.pourMoisSuivant) continue; // fait à la paie, sert au mois suivant
+      if (sortie === entree) return; // ne concerne pas cette portée (ou reste à l'intérieur)
+      if (pourPlusTard) return;
       if (!exclu) virements += entree ? r.montant : -r.montant;
-      detail.virements.push({ cle: cle, exclu: exclu, depuis: de.nom, vers: vers.nom, montant: r.montant, entree: entree });
-    } else {
-      const compte = compteActif(r.compteId);
-      if (!compte || !dansLePerimetre(compte)) continue;
-      if (r.sens === "revenu") {
-        if (r.pourMoisSuivant) continue;
-        if (!exclu) revenus += r.montant;
-        detail.revenus.push({ cle: cle, exclu: exclu, categorie: r.categorie, montant: r.montant });
-      } else {
-        // Même écarté, le récurrent garde sa place dans le budget de sa catégorie :
-        // l'écarter ne doit pas rendre cette place au budget (sinon il faut l'écarter lui aussi).
-        recParCategorie[r.categorie] = (recParCategorie[r.categorie] || 0) + r.montant;
-        if (!exclu) depenses += r.montant;
-        detail.depenses.push({ cle: cle, exclu: exclu, categorie: r.categorie, montant: r.montant });
-      }
+      detail.virements.push({ cle, exclu, retard, depuis: de.nom, vers: vers.nom, montant: r.montant, entree });
+      return;
     }
+    const compte = compteActif(r.compteId);
+    if (!compte || !dansLePerimetre(compte)) return;
+    if (r.sens === "revenu") {
+      if (pourPlusTard) return;
+      if (!exclu) revenus += r.montant;
+      detail.revenus.push({ cle, exclu, retard, categorie: r.categorie, montant: r.montant });
+    } else {
+      // Même écarté, le récurrent garde sa place dans le budget de sa catégorie :
+      // l'écarter ne doit pas rendre cette place au budget (sinon il faut l'écarter lui aussi).
+      // En retard, il compte dans le budget de son mois à lui, pas dans celui-ci.
+      if (!retard) recParCategorie[r.categorie] = (recParCategorie[r.categorie] || 0) + r.montant;
+      if (!exclu) depenses += r.montant;
+      detail.depenses.push({ cle, exclu, retard, categorie: r.categorie, montant: r.montant });
+    }
+  };
+  for (const r of etat.recurrentes) {
+    for (const m of moisEnRetard(r, mois)) compter(r, m);
+    if (echeanceCeMois(r, mois) && !dejaTraite(r, mois)) compter(r, null);
   }
   let budgets = 0;
   for (const b of etat.budgets.filter(b => b.portee === portee)) {
@@ -135,7 +145,7 @@ export function calculerPrevision(portee, dateDuJour = aujourdhui()) {
   }
   return {
     ratioBudgets: prevuBudgets > 0 ? Math.min(1, depenseBudgets / prevuBudgets) : 0,
-    fin: mois + "-" + String(dernierJourDuMois(mois)).padStart(2, "0"),
+    fin: dateEcheance(mois, 31),
     solde: solde, reserve: reserve, revenus: revenus, depenses: depenses, virements: virements, budgets: budgets,
     prevu: solde + revenus - depenses + virements - budgets,
     aDesComptes: comptesActifs().some(estDeLaPortee),

@@ -31,6 +31,17 @@ function valideEntreTemps() {
   return true;
 }
 
+// Mouvement supprimé sur l'autre téléphone pendant qu'on le modifiait : on le dit, et rien n'est écrit
+function supprimeEntreTemps() {
+  const { operation, virement } = edition;
+  if (operation ? etat.operations.some(x => x.id === operation)
+    : !virement || etat.virements.some(x => x.id === virement)) return false;
+  document.getElementById("panneau-saisie").hidden = true;
+  preparerSaisie();
+  montrerNotif("Supprimé sur l'autre téléphone entre-temps : rien n'a été modifié");
+  return true;
+}
+
 // Identifiant de la nouvelle écriture : celui de l'échéance si on valide un récurrent
 function identite(prefixe, type) {
   const r = edition.recurrence && etat.recurrentes.find(x => x.id === edition.recurrence.id);
@@ -39,7 +50,7 @@ function identite(prefixe, type) {
 }
 
 function ajouterVirement() {
-  if (valideEntreTemps()) return;
+  if (valideEntreTemps() || supprimeEntreTemps()) return;
   const montant = eurosVersCentimes(document.getElementById("virement-montant").value);
   const date = document.getElementById("date-virement").value;
   const depuis = document.getElementById("virement-depuis").value;
@@ -68,7 +79,7 @@ function ajouterVirement() {
   };
   if (edition.virement) {
     const v = etat.virements.find(x => x.id === edition.virement);
-    if (v) Object.assign(v, champs);
+    Object.assign(v, champs);
   } else {
     etat.virements.push({ ...identite("v", "virement"), ...champs });
   }
@@ -144,7 +155,7 @@ function marquerRecurrenceTraitee() {
 }
 
 function ajouterOperation() {
-  if (valideEntreTemps()) return;
+  if (valideEntreTemps() || supprimeEntreTemps()) return;
   const montant = eurosVersCentimes(document.getElementById("montant").value);
   const date = document.getElementById("date-operation").value;
   const compteId = document.getElementById("choix-compte").value;
@@ -179,7 +190,7 @@ function ajouterOperation() {
   let nouvelle = null, enPlus = "";
   if (edition.operation) {
     const op = etat.operations.find(o => o.id === edition.operation);
-    if (op) Object.assign(op, champs);
+    Object.assign(op, champs);
   } else {
     nouvelle = { ...identite("o", "operation"), ...champs };
     etat.operations.push(nouvelle);

@@ -38,6 +38,7 @@ function ouvrir(demande) {
   genre = morceaux[0];
   detail = morceaux[1] || "";
   document.getElementById("creation-titre").textContent = TITRES[genre];
+  document.getElementById("creation-valider").textContent = genre === "valo" ? "Enregistrer" : "Créer";
   for (const g of Object.keys(TITRES)) document.getElementById("creation-" + g).hidden = (g !== genre);
   for (const id of ["creation-budget-montant", "creation-plan-montant", "creation-objectif-nom",
                     "creation-objectif-cible", "creation-valo-valeur"]) {

@@ -4,7 +4,7 @@
 import { comptesActifs, porteeDuCompte } from "./comptes.js";
 import { aujourdhui } from "./dates.js";
 import { etat } from "./etat.js";
-import { echeanceCeMois } from "./recurrences.js";
+import { dejaTraite, echeanceCeMois } from "./recurrences.js";
 
 // Total des dépenses récurrentes de ce budget dues ce mois-ci et pas encore validées
 export function recurrentsAVenir(b, jour = aujourdhui()) {
@@ -13,6 +13,6 @@ export function recurrentsAVenir(b, jour = aujourdhui()) {
   return etat.recurrentes
     .filter(r => r.type !== "virement" && r.sens === "depense" && r.categorie === b.categorie
       && actifs.has(r.compteId) && porteeDuCompte(r.compteId) === b.portee
-      && echeanceCeMois(r, mois) && !r.traites.includes(mois))
+      && echeanceCeMois(r, mois) && !dejaTraite(r, mois))
     .reduce((s, r) => s + r.montant, 0);
 }

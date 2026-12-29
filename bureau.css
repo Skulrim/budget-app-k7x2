@@ -47,6 +47,7 @@ div.bloc:empty { display: none; }
 .vue .bloc > h2:first-child, .groupe-reglages > h2:first-child { margin: 0 0 8px; }
 .bloc > .saisie:first-child, .bloc > .patrimoine { margin-top: 0; }
 @media (max-width: 1180px) {
+  .vue #onglet-evolution .bloc { grid-column: 1 / -1; } /* six montants côte à côte : il faut la largeur */
   .vue .c5, .vue .c7 { grid-column: span 6; }
 }
 

@@ -1,7 +1,7 @@
 // Écran Analyse : ce que je garde chaque mois, le trajet de mon argent, et le coût des abonnements.
 
 import { iconeCategorie, nomCategorie } from "../noyau/categories.js";
-import { moisCourant, moisDecale, moisEntre } from "../noyau/dates.js";
+import { moisCourant, moisDecale, moisEntre, nomMoisSeul } from "../noyau/dates.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { chargesFixes, fluxDuMois, trajet } from "../noyau/flux.js";
 import { centimesVersEuros, echapper, eurosRonds } from "../noyau/outils.js";
@@ -9,11 +9,9 @@ import { FREQUENCES } from "../noyau/recurrences.js";
 
 let moisChoisi = null; // null = le dernier mois terminé
 
-const enMois = (mois, format) => new Date(mois + "-15T12:00:00").toLocaleDateString("fr-FR", { month: format });
-
 // « d'avril », « d'octobre », « de mai »
 const deMois = mois => {
-  const nom = enMois(mois, "long");
+  const nom = nomMoisSeul(mois, "long");
   return (/^[aeiou]/.test(nom) ? "d'" : "de ") + nom;
 };
 
@@ -36,7 +34,7 @@ export function afficherFlux() {
     <button type="button" class="histo-col${m === vu.mois ? " courant" : ""}" data-mois-flux="${m}" aria-pressed="${m === vu.mois}"${f.taux === null ? " disabled" : ""}>
       <small class="histo-val${f.taux < 0 ? " texte-alerte" : ""}">${f.taux === null ? "—" : String(f.taux).replace("-", "−") + " %"}</small>
       <span class="histo-zone"><span class="histo-barre" style="height:${f.taux > 0 ? Math.max(4, Math.round(f.taux / max * 100)) : 0}%"></span></span>
-      <small class="histo-mois">${enMois(m, "short")}</small>
+      <small class="histo-mois">${nomMoisSeul(m, "short")}</small>
     </button>`).join("");
 
   zone.innerHTML = `
@@ -44,8 +42,8 @@ export function afficherFlux() {
     <h2>Ce que tu gardes</h2>
     <div class="moyen${flux.garde < 0 ? " texte-alerte" : ""}">${flux.garde < 0 ? "− " : ""}${centimesVersEuros(Math.abs(flux.garde))}</div>
     <div class="mu">${flux.garde < 0
-      ? `Il est parti plus que les ${centimesVersEuros(flux.gagne)} gagnés en ${enMois(vu.mois, "long")}`
-      : `${enCours ? "Gardés pour l'instant" : "Gardés"} sur les ${centimesVersEuros(flux.gagne)} gagnés en ${enMois(vu.mois, "long")}`}</div>
+      ? `Il est parti plus que les ${centimesVersEuros(flux.gagne)} gagnés en ${nomMoisSeul(vu.mois, "long")}`
+      : `${enCours ? "Gardés pour l'instant" : "Gardés"} sur les ${centimesVersEuros(flux.gagne)} gagnés en ${nomMoisSeul(vu.mois, "long")}`}</div>
     <div class="histo flux-mois">${colonnes}</div>
     </div>
     <div class="bloc c7">

@@ -45,8 +45,12 @@ export function debutSemaine(dateTexte) {
 }
 
 export function moisPrecedent(mois) {
-  const [a, m] = mois.split("-").map(Number);
-  return new Date(a, m - 2, 1).toLocaleDateString("sv-SE").slice(0, 7);
+  return ajouterMois(mois, -1);
+}
+
+// Le mois sans son année : « novembre », ou « nov. » avec format = "short"
+export function nomMoisSeul(mois, format = "long") {
+  return new Date(mois + "-15T12:00:00").toLocaleDateString("fr-FR", { month: format });
 }
 
 export function nomMois(mois) {
@@ -105,11 +109,6 @@ export function moisEntre(debut, fin) {
     if (m > 12) { m = 1; a++; }
   }
   return liste;
-}
-
-export function moisCourt(mois) {
-  const [a, m] = mois.split("-").map(Number);
-  return new Date(a, m - 1, 1).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
 }
 
 // Mois (« 2026-11 ») décalé de n mois, n pouvant dépasser 12

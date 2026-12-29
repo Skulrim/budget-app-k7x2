@@ -3,7 +3,7 @@
 
 import { iconeCategorie } from "../noyau/categories.js";
 import { iconeType } from "../noyau/comptes.js";
-import { aujourdhui } from "../noyau/dates.js";
+import { aujourdhui, veille } from "../noyau/dates.js";
 import { etat } from "../noyau/etat.js";
 import { icone as dessinIcone } from "../noyau/icones.js";
 import { echapper } from "../noyau/outils.js";
@@ -16,11 +16,7 @@ const autre = { "date-operation": false, "date-virement": false };
 
 const el = (id) => document.getElementById(id);
 
-function hier() {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return d.toLocaleDateString("sv-SE");
-}
+const hier = () => veille(aujourdhui());
 
 // ===== Dessins génériques =====
 

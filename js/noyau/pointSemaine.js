@@ -6,7 +6,7 @@ import { etat } from "./etat.js";
 
 const ECART_OUBLIS = 4; // une semaine oubliée ne casse pas la série, si la précédente oubliée est à 4 semaines ou plus
 
-export function datesDesPoints() {
+function datesDesPoints() {
   return (Array.isArray(etat.pointsSemaine) ? etat.pointsSemaine : [])
     .filter(d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d));
 }

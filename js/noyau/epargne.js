@@ -1,7 +1,6 @@
-// Calculs d'épargne : enveloppes d'objectifs, virements du mois, historique et courbe.
+// Calculs d'épargne : enveloppes d'objectifs, virements et plans du mois, premières dates connues.
 
-import { estPlacement, totalAjustements, valeurPlacementAu } from "./comptes.js";
-import { aujourdhui, dateDuMoment, dernierJourDuMois, moisCourant, moisEntre } from "./dates.js";
+import { dateDuMoment, moisCourant } from "./dates.js";
 import { etat } from "./etat.js";
 
 export function totalEnveloppes() {
@@ -26,6 +25,12 @@ export function virementsVersLeMois(compteId, mois = moisCourant()) {
     }, 0);
 }
 
+// Plans d'épargne tenus un mois donné : { tenus, total }
+export function plansDuMois(mois) {
+  const plans = etat.plansEpargne.filter(p => etat.comptes.some(c => c.id === p.compteId && !c.archive));
+  return { tenus: plans.filter(p => virementsVersLeMois(p.compteId, mois) >= p.montant).length, total: plans.length };
+}
+
 export function toutesLesDates() {
   const dates = [];
   for (const liste of [etat.operations, etat.virements, etat.valorisations, etat.misesDeCote]) {
@@ -44,47 +49,4 @@ export function premiereUtilisation() {
     }
   }
   return moments.length > 0 ? dateDuMoment(Math.min(...moments)) : null;
-}
-
-export function soldeAu(compte, date) {
-  if (estPlacement(compte)) return valeurPlacementAu(compte, date);
-  let solde = compte.soldeDepart;
-  for (const op of etat.operations) {
-    if (op.compteId !== compte.id || op.date > date) continue;
-    solde += op.sens === "revenu" ? op.montant : -op.montant;
-  }
-  for (const v of etat.virements) {
-    if (v.date > date) continue;
-    if (v.versId === compte.id) solde += v.montant;
-    if (v.depuisId === compte.id) solde -= v.montant;
-  }
-  solde += totalAjustements(compte.id, date);
-  return solde;
-}
-
-function debutHistorique() {
-  const dates = toutesLesDates();
-  for (const c of etat.comptes) {
-    if (c.creeLe > 1e12) dates.push(dateDuMoment(c.creeLe));
-  }
-  return dates.length > 0 ? dates.sort()[0].slice(0, 7) : null;
-}
-
-// Épargne de fin de mois sur les 12 derniers mois (mois en cours : valeur à ce jour).
-// Tous les mois suivent la même règle, comptes archivés compris : un compte archivé garde
-// son historique, et son solde actuel (normalement nul) compte comme les autres.
-export function serieEpargne() {
-  const debut = debutHistorique();
-  if (!debut) return [];
-  const courant = moisCourant();
-  return moisEntre(debut, courant).slice(-12).map(m => {
-    const date = m === courant
-      ? aujourdhui()
-      : m + "-" + String(dernierJourDuMois(m)).padStart(2, "0");
-    let total = 0;
-    for (const c of etat.comptes) {
-      if (c.type !== "courant" && c.type !== "externe") total += soldeAu(c, date);
-    }
-    return { mois: m, valeur: total };
-  });
 }

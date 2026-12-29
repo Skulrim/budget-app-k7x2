@@ -38,7 +38,7 @@ export function etatSynchro() {
   return { ok: codeCloud === "ok" || codeCloud === "synchro", texte: texteCloud };
 }
 
-export function afficherConnexion() {
+function afficherConnexion() {
   const statut = document.getElementById("statut-synchro");
   const formulaire = document.getElementById("formulaire-connexion");
   const bloc = document.getElementById("bloc-deconnexion");

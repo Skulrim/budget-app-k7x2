@@ -1,10 +1,10 @@
 // Écrans des comptes : listes, patrimoine, création, archivage.
 
 import { NOMS_TYPES, TYPES_PLACEMENT, calculerSolde, comptesActifs, estPlacement, iconeType, netVerse, ordreType, totalPar, valeurEstimee } from "../noyau/comptes.js";
-import { serieEpargne } from "../noyau/epargne.js";
 import { etat, sauvegarder } from "../noyau/etat.js";
 import { icone } from "../noyau/icones.js";
-import { centimesVersEuros, echapper, eurosVersCentimes, ligneMontant, normaliser, nouvelEnregistrement, htmlMontant } from "../noyau/outils.js";
+import { centimesVersEuros, echapper, eurosVersCentimes, htmlMontant, montantSigne, normaliser, nouvelEnregistrement, texteGain } from "../noyau/outils.js";
+import { variationEpargne } from "../noyau/patrimoine.js";
 import { rafraichir } from "../rendu.js";
 import { surSortieReglages } from "./navigation.js";
 import { classeBanque, compteAffiche } from "./ongletsBanque.js";
@@ -18,12 +18,7 @@ const ECRAN_TYPE = { "pea": "epargne:placements", "assurance-vie": "epargne:plac
 
 function detailPlacement(compte) {
   const verse = netVerse(compte);
-  const gain = valeurEstimee(compte) - verse;
-  const signe = gain >= 0 ? "+" : "−";
-  const pct = verse > 0
-    ? " (" + signe + (Math.abs(gain) / verse * 100).toFixed(1).replace(".", ",") + " %)"
-    : "";
-  return `<small class="detail">Versé ${centimesVersEuros(verse)} · Gain ${signe} ${centimesVersEuros(Math.abs(gain))}${pct}</small>`;
+  return `<small class="detail">Versé ${centimesVersEuros(verse)} · ${texteGain(valeurEstimee(compte), verse)}</small>`;
 }
 
 function dessinerComptes(idZone, filtre) {
@@ -99,7 +94,7 @@ export function afficherGestionComptes() {
 }
 
 // Renomme un compte. Renvoie { ok, message }.
-export function renommerCompte(id, nomBrut) {
+function renommerCompte(id, nomBrut) {
   const compte = etat.comptes.find(c => c.id === id);
   if (!compte || compte.type === "externe") return { ok: false, message: "Compte introuvable" };
   const nom = String(nomBrut).trim().slice(0, 60);
@@ -182,13 +177,8 @@ function changerArchivage(e) {
 export function afficherPatrimoine() {
   const total = totalPar(() => true);
 
-  // Variation de l'épargne ce mois-ci : valeur actuelle moins celle de fin du mois dernier
-  const serie = serieEpargne();
-  let variation = "";
-  if (serie.length >= 2) {
-    const delta = serie[serie.length - 1].valeur - serie[serie.length - 2].valeur;
-    variation = `Épargne : ${delta >= 0 ? "+" : "−"} ${centimesVersEuros(Math.abs(delta))} ce mois-ci`;
-  }
+  const delta = variationEpargne();
+  const variation = delta === null ? "" : `Épargne : ${montantSigne(delta)} ce mois-ci`;
 
   const types = [...new Set(comptesActifs().map(c => c.type))]
     .sort((a, b) => ordreType(a) - ordreType(b));
@@ -270,6 +260,7 @@ function creerCompte() {
     document.getElementById("compte-verse").value = "";
   }
 }
+
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)
 export function initComptes() {
   for (const id of ["gestion-comptes", "comptes-archives"]) {

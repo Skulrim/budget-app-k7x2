@@ -4,7 +4,8 @@ import { comptesActifs, porteeDuCompte } from "../noyau/comptes.js";
 import { moisCourant, nomMois } from "../noyau/dates.js";
 import { etat } from "../noyau/etat.js";
 import { budgetSuggere, entreesPour, historiqueCategorie, moisAvecMouvements, texteRecherche } from "../noyau/operations.js";
-import { centimesVersEuros, correspondAuMontant, echapper, eurosRonds, ligneMontant, normaliser, somme } from "../noyau/outils.js";
+import { centimesVersEuros, correspondAuMontant, echapper, ligneMontant, normaliser, somme } from "../noyau/outils.js";
+import { htmlHistogramme } from "./courbe.js";
 import { afficherVue, retourner } from "./navigation.js";
 import { compteAffiche } from "./ongletsBanque.js";
 import { listeParJour, supprimerOperation } from "./operations.js";
@@ -54,19 +55,7 @@ function afficherFiche(actif, depenses) {
   const periode = m.mois === "tous" ? "tous les mois" : nomMois(m.mois);
 
   const serie = historiqueCategorie(m.portee, m.categorie);
-  const haut = Math.max(...serie.map(p => p.total));
-  const courant = moisCourant();
-  const colonnes = serie.map(p => {
-    const hauteur = p.total > 0 ? Math.max(4, Math.round(p.total / haut * 100)) : 0;
-    const [a, mm] = p.mois.split("-").map(Number);
-    const nom = new Date(a, mm - 1, 1).toLocaleDateString("fr-FR", { month: "short" });
-    return `
-      <div class="histo-col${p.mois === courant ? " courant" : ""}">
-        <small class="histo-val">${p.total > 0 ? eurosRonds(p.total) : "—"}</small>
-        <div class="histo-zone"><div class="histo-barre" style="height:${hauteur}%"></div></div>
-        <small class="histo-mois">${echapper(nom)}</small>
-      </div>`;
-  }).join("");
+  const aDesDepenses = serie.some(p => p.total > 0);
 
   const suggere = budgetSuggere(m.portee, m.categorie);
   const budget = etat.budgets.find(b => b.portee === m.portee && b.categorie === m.categorie);
@@ -81,7 +70,7 @@ function afficherFiche(actif, depenses) {
     ${ligneMontant("Moyenne", moyenne)}
     ${ligneMontant("Maximum", maxi)}
     <div class="mu">6 derniers mois</div>
-    ${haut > 0 ? `<div class="histo">${colonnes}</div>` : `<div class="mu">Aucune dépense sur 6 mois.</div>`}
+    ${aDesDepenses ? htmlHistogramme(serie) : `<div class="mu">Aucune dépense sur 6 mois.</div>`}
     ${blocSuggere}`;
 }
 

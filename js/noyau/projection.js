@@ -4,7 +4,7 @@ import { porteeDuCompte } from "./comptes.js";
 import { ajouterMois, aujourdhui, ecartMois } from "./dates.js";
 import { etat } from "./etat.js";
 import { calculerPrevision } from "./prevision.js";
-import { echeanceCeMois } from "./recurrences.js";
+import { dejaTraite, echeanceCeMois } from "./recurrences.js";
 
 // Une hypothèse (« et si… ») : { sens, montant, frequence, debut } ; frequence 0 = une seule fois
 function hypotheseCeMois(h, mois) {
@@ -20,7 +20,7 @@ function recurrentsDuMois(portee, mois, suivants) {
   const compte = id => etat.comptes.find(c => c.id === id && !c.archive);
   const lignes = [];
   for (const r of etat.recurrentes) {
-    if (!echeanceCeMois(r, mois) || r.traites.includes(mois)) continue;
+    if (!echeanceCeMois(r, mois) || dejaTraite(r, mois)) continue;
     // La marque ne concerne que les revenus et les virements
     const marque = Boolean(r.pourMoisSuivant) && (r.type === "virement" || r.sens === "revenu");
     if (marque !== suivants) continue;
@@ -64,7 +64,8 @@ function versementEstime(mois0) {
 }
 
 // Mois en cours (même calcul que l'accueil) puis les `nb` mois suivants. Chaque mois à venir
-// repart de zéro : reste = ses rentrées − ses sorties, sans reprendre le reste du mois précédent. Comme pour l'accueil, chaque budget est compté jusqu'à son plafond.
+// repart de zéro : reste = ses rentrées − ses sorties, sans reprendre le reste du mois précédent.
+// Comme pour l'accueil, chaque budget est compté jusqu'à son plafond.
 export function projeter(portee, nb, hypotheses = [], dateDuJour = aujourdhui()) {
   const mois0 = dateDuJour.slice(0, 7);
   const p = calculerPrevision(portee, dateDuJour);

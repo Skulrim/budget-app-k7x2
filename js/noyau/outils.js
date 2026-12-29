@@ -22,7 +22,7 @@ export function momentDe(id) {
 
 // Identifiant unique : une lettre (le type) + 16 caractères hexadécimaux au hasard.
 // 64 bits aléatoires : deux appareils ne produiront pas le même identifiant.
-export function nouvelId(prefixe) {
+function nouvelId(prefixe) {
   const octets = new Uint8Array(8);
   crypto.getRandomValues(octets);
   return prefixe + Array.from(octets, o => o.toString(16).padStart(2, "0")).join("");
@@ -73,4 +73,21 @@ export function htmlMontant(c) {
   const t = centimesVersEuros(c);
   const i = t.lastIndexOf(",");
   return i === -1 ? t : t.slice(0, i) + `<small class="centimes">` + t.slice(i) + `</small>`;
+}
+
+// « + 12,00 € » ou « − 12,00 € »
+export function montantSigne(centimes) {
+  return (centimes < 0 ? "− " : "+ ") + centimesVersEuros(Math.abs(centimes));
+}
+
+// « Gain + 120,00 € (+4,0 %) »
+export function texteGain(valeur, verse) {
+  const gain = valeur - verse;
+  const pct = verse > 0
+    ? ` (${gain < 0 ? "−" : "+"}${(Math.abs(gain) / verse * 100).toFixed(1).replace(".", ",")} %)` : "";
+  return "Gain " + montantSigne(gain) + pct;
+}
+
+export function majuscule(texte) {
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
