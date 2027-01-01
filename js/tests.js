@@ -8,6 +8,7 @@ import { ajouterMois, ecartMois, jourLisible, moisCourant, moisDecale } from "./
 import { cleDe, etat, migrerCreeLe, sauvegarder } from "./noyau/etat.js";
 import { chargesFixes, fluxDuMois, trajet } from "./noyau/flux.js";
 import { documentsAEnvoyer, fusionnerDistant } from "./noyau/fusion.js";
+import { historiqueCompte } from "./noyau/historique.js";
 import { ICONES_CATEGORIE, enDessin, iconeEmoji, nomIcone } from "./noyau/icones.js";
 import { comparaisonMoisPrecedent, depenseDuMois, depensesMensuelles, depensesParCategorie, entreesPour, partDuCommunEstimee } from "./noyau/operations.js";
 import { correspondAuMontant, eurosVersCentimes } from "./noyau/outils.js";
@@ -742,6 +743,28 @@ test("Épargne prise ce mois-ci : livret et placements, sans les comptes courant
   etat.operations = [];
   etat.virements = [vir("v2", "cperso", "clivret", 2500, "2026-12-03")];
   egal(variationEpargne("2026-12-22"), null);
+});
+test("Historique d'un livret : solde après chaque ligne, jusqu'au solde affiché", () => {
+  repartir();
+  etat.virements = [vir("v1", "cperso", "clivret", 10000, "2026-11-05"), vir("v2", "clivret", "cperso", 4000, "2026-12-10"),
+    vir("v3", "cperso", "ccommun", 700, "2026-12-11")];
+  etat.operations = [op("o1", "clivret", "revenu", 500, "2026-12-31")];
+  etat.ajustements = [{ id: "a1", creeLe: 1, compteId: "clivret", montant: -200, date: "2026-11-20" }];
+  const lignes = historiqueCompte(etat.comptes[2]);
+  egal(lignes.map(l => [l.donnee.id, l.montant, l.solde]),
+    [["o1", 500, 306300], ["v2", -4000, 305800], ["a1", -200, 309800], ["v1", 10000, 310000]]);
+  egal(lignes[0].solde, calculerSolde("clivret"));
+});
+test("Historique d'un placement : la valeur notée remplace le solde, un virement antidaté ne s'y ajoute pas", () => {
+  repartir();
+  const note = (id, creeLe, valeur, date) => ({ id, creeLe, compteId: "cpea", valeur, date });
+  etat.virements = [{ ...vir("v1", "cperso", "cpea", 10000, "2026-11-05"), creeLe: 9 },
+    { ...vir("v2", "cperso", "cpea", 3000, "2026-12-01"), creeLe: 5 }, { ...vir("v3", "cperso", "cpea", 1000, "2026-12-01"), creeLe: 7 }];
+  etat.valorisations = [note("p1", 6, 14000, "2026-12-01")];
+  const lignes = historiqueCompte(etat.comptes[3]);
+  egal(lignes.map(l => [l.donnee.id, l.montant, l.solde]),
+    [["v3", 1000, 15000], ["p1", 1000, 14000], ["v2", 3000, 13000], ["v1", 10000, 10000]]);
+  egal(lignes[0].solde, calculerSolde("cpea"));
 });
 
 // ===== Affichage =====

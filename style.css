@@ -202,6 +202,10 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 .supprimer .ic { width: 18px; height: 18px; }
 .op .supprimer { margin-left: -6px; }
 
+/* Historique : le montant, et le solde juste après en dessous */
+#liste-historique b.sortie { font-weight: 400; }
+#liste-historique { margin-top: 24px; }
+
 /* Mouvements regroupés par jour */
 .jour { margin-top: 24px; padding-bottom: 6px; font-size: 15px; font-weight: 700; color: var(--texte); border-bottom: 1px solid var(--bord); }
 .jour:first-child { margin-top: 10px; }

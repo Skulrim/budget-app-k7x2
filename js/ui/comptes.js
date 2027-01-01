@@ -23,15 +23,15 @@ function detailPlacement(compte) {
 
 function dessinerComptes(idZone, filtre) {
   const zone = document.getElementById(idZone);
-  // Dans l'onglet Placements, toucher une carte ouvre la mise à jour de sa valeur
-  const touche = idZone === "liste-placements";
+  // Dans Épargne, toucher une carte ouvre son historique (historique.js)
+  const epargne = idZone === "liste-livrets" || idZone === "liste-placements";
   zone.innerHTML = comptesActifs().filter(filtre).map(compte => `
-    <div class="carte${touche ? " cliquable" : ""}"${touche ? ` data-creer="valo:${compte.id}"` : ""}>
+    <div class="carte${epargne ? " cliquable" : ""}"${epargne ? ` data-historique="${compte.id}"` : ""}>
       <i class="pastille">${iconeType(compte.type)}</i>
       <div>
         <span class="${classeBanque(compte.id)}">${echapper(compte.nom)}</span>
         ${estPlacement(compte) ? detailPlacement(compte) : ""}
-        ${touche ? `<small class="detail">Mettre à jour la valeur</small>` : ""}
+        ${epargne ? `<small class="detail">${estPlacement(compte) ? "Historique et mise à jour de la valeur" : "Voir l'historique"}</small>` : ""}
       </div>
       <strong>${centimesVersEuros(calculerSolde(compte.id))}</strong>
     </div>`).join("");

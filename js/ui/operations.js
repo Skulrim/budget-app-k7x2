@@ -17,17 +17,17 @@ function nomCompte(compte) {
 }
 
 // Suppression rapide depuis la ligne (aussi possible dans la fenêtre de modification)
-function croix(id, type) {
+export function croix(id, type) {
   return `<button type="button" class="supprimer" data-id="${id}" data-type="${type}" aria-label="Supprimer">${icone("croix")}</button>`;
 }
 
 // Nom du compte, dans l'étiquette de sa banque
-function banque(compte) {
+export function banque(compte) {
   return `<span class="${compte ? classeBanque(compte.id) : ""}">${nomCompte(compte)}</span>`;
 }
 
 // Compte et commentaire, séparés par un point sur téléphone ; chacun sa colonne sur ordinateur (bureau.css)
-function details(compte, note) {
+export function details(compte, note) {
   if (!compte && !note) return "";
   return `<small>${compte ? `<span class="op-compte">${compte}</span>` : ""}${compte && note ? `<span class="op-point"> · </span>` : ""}${note
     ? `<span class="op-note">${echapper(note)}</span>` : ""}</small>`;
@@ -92,19 +92,22 @@ export function afficherOperations() {
     recents.length > 0 ? listeParJour(recents, "", true) : `<div class="mu">Aucun mouvement pour l'instant.</div>`;
 }
 
+// Type d'une ligne -> liste où elle est enregistrée, et message après sa suppression
+const SUPPRESSIONS = {
+  op: ["operations", "Opération supprimée"],
+  virement: ["virements", "Virement supprimé"],
+  ajustement: ["ajustements", "Ajustement supprimé"],
+  valorisation: ["valorisations", "Valorisation supprimée"]
+};
+
 export function supprimerOperation(e) {
   const id = e.target.dataset.id;
   const type = e.target.dataset.type;
   if (!id) return;
-  if (type === "virement") {
-    supprimerAvecAnnulation("Virement supprimé", () => {
-      etat.virements = etat.virements.filter(v => v.id !== id);
-    });
-  } else {
-    supprimerAvecAnnulation("Opération supprimée", () => {
-      etat.operations = etat.operations.filter(op => op.id !== id);
-    });
-  }
+  const [liste, texte] = SUPPRESSIONS[type];
+  supprimerAvecAnnulation(texte, () => {
+    etat[liste] = etat[liste].filter(x => x.id !== id);
+  });
 }
 
 // Branche les écouteurs d'événements de ce module (appelé une fois par main.js)

@@ -123,6 +123,12 @@ div.bloc:empty { display: none; }
   .registre:not(:has(small > .op-note:first-child)) .op small:has(.op-compte) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 }
 .registre .op small .banque { margin: 0; }
+/* Historique : le solde prend la place d'une colonne, le détail reste donc sous le titre */
+#liste-historique { margin-top: 0; }
+#liste-historique .op > span { width: 150px; }
+#liste-historique .op > div, #liste-historique .op small { display: block; }
+#liste-historique .op-point { display: inline; }
+@media (max-width: 1180px) { #vue-historique .bloc { grid-column: 1 / -1; } }
 
 /* Épargne */
 #onglet-objectifs .c6 .saisie { flex-direction: row; }
